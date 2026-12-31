@@ -11,9 +11,6 @@ using System.Windows.Media.Imaging;
 
 namespace ScreenshotToChat;
 
-// Physical pixels, relative to Discord's client area. Never scale a previously approved crop.
-internal sealed record CaptureRegion(int X, int Y, int Width, int Height, int ClientWidth, int ClientHeight);
-
 internal static class DiscordCapture
 {
     private sealed record Target(nint Window, uint ProcessId, Int32Rect Client);

@@ -1,0 +1,313 @@
+using Gtk;
+
+namespace ScreenshotToChat;
+
+internal sealed class LinuxWindow : Window
+{
+    private readonly string folder;
+    private readonly bool isolated;
+    private readonly CornerClick corner = new(Settings.Default.DndDragThreshold, Settings.Default.DndDragThreshold);
+    private readonly TextView prompt = Editor();
+    private readonly Label status = Line("");
+    private readonly Image preview = new() { NoShowAll = true };
+    private readonly Button copyImage = new("Copy image") { Sensitive = false };
+    private readonly Button copyPrompt = new("Copy prompt");
+    private readonly Button clear = new("Clear preview") { Sensitive = false };
+    private readonly Button open = new("Open ChatGPT");
+    private readonly Button select = new("Select area");
+    private Gdk.Pixbuf? original;
+    private Dialog? license;
+    private bool busy;
+
+    internal LinuxWindow(string folder, bool isolated = false) : base("Screenshot to Chat")
+    {
+        this.folder = folder;
+        this.isolated = isolated;
+        SetDefaultSize(618, 654);
+        SetPosition(WindowPosition.Center);
+        IconName = "camera-photo";
+        var css = new CssProvider();
+        css.LoadFromData("""
+            .sct-card { background-color: alpha(@theme_base_color, .45);
+                        border: 1px solid alpha(@theme_fg_color, .16); border-radius: 11px; padding: 15px; }
+            .sct-title { font-size: 180%; font-weight: bold; }
+            .sct-heading { font-size: 117%; font-weight: bold; }
+            .sct-icon { background-color: @theme_selected_bg_color; color: @theme_selected_fg_color;
+                        border-radius: 12px; padding: 11px; }
+            """);
+        StyleContext.AddProviderForScreen(Screen, css, 600);
+        var page = new Box(Orientation.Vertical, 12);
+        var scroll = new ScrolledWindow { Margin = 20 };
+        scroll.SetPolicy(PolicyType.Automatic, PolicyType.Automatic);
+        scroll.Add(page);
+        Add(scroll);
+
+        var title = new Box(Orientation.Vertical, 2);
+        title.PackStart(Line("Screenshot to Chat", "sct-title"), false, false, 0);
+        title.PackStart(Line("Check Discord messages for signs of automation"), false, false, 0);
+        var icon = Image.NewFromIconName("camera-photo-symbolic", IconSize.LargeToolbar);
+        icon.StyleContext.AddClass("sct-icon");
+        page.PackStart(Row(icon, title), false, false, 0);
+
+        select.StyleContext.AddClass("suggested-action");
+        select.Clicked += (_, _) => SelectArea();
+        var file = new Button("Open PNG…");
+        file.Clicked += (_, _) => ChooseFile();
+        clear.Clicked += (_, _) =>
+        {
+            ClearPreview();
+            status.Text = "Preview cleared. Your clipboard is unchanged.";
+        };
+        preview.Accessible.Name = "Selected screenshot";
+        page.PackStart(Card(Line("Discord message area", "sct-heading"),
+            Line("Put Discord behind this window. Select only the messages you want to share, or open a cropped PNG."),
+            Row(select, file, clear), preview), false, false, 0);
+
+        var reset = new Button("Restore default");
+        reset.Clicked += (_, _) => prompt.Buffer.Text = Preferences.DefaultPrompt;
+        prompt.Accessible.Name = "Your prompt";
+        var edit = new ScrolledWindow { HeightRequest = 125, ShadowType = ShadowType.In };
+        edit.Add(prompt);
+        page.PackStart(Card(Row(Line("Your prompt", "sct-heading"), reset), edit), false, false, 0);
+
+        open.Clicked += (_, _) =>
+        {
+            if (isolated) return;
+            try
+            {
+                BrowserHandoff.Open(BrowserHandoff.Home);
+                status.Text = "Check that ChatGPT is showing a new, empty chat before pasting.";
+            }
+            catch { status.Text = "Open https://chatgpt.com/ in your browser and start a new chat."; }
+        };
+        copyImage.Clicked += (_, _) =>
+        {
+            if (isolated || original == null) return;
+            Clipboard.Get(Gdk.Atom.Intern("CLIPBOARD", false)).Image = original;
+            status.Text = "Image copied. Paste it in a new chat before copying the prompt.";
+        };
+        copyPrompt.Clicked += (_, _) =>
+        {
+            if (isolated || !ValidPrompt) return;
+            Clipboard.Get(Gdk.Atom.Intern("CLIPBOARD", false)).Text = prompt.Buffer.Text.Trim();
+            status.Text = "Prompt copied. Paste it with the image, review both, then send in ChatGPT.";
+        };
+        page.PackStart(Card(Line("ChatGPT in your default browser", "sct-heading"),
+            Line("Start a new chat. Copy and paste the image first, then the prompt. Review and send them yourself."),
+            Row(open, copyImage, copyPrompt)), false, false, 0);
+        page.PackStart(status, false, false, 0);
+        status.Text = "Nothing is uploaded automatically. Copying replaces your clipboard.";
+        try { prompt.Buffer.Text = Preferences.Load(folder).Prompt; }
+        catch
+        {
+            prompt.Buffer.Text = Preferences.DefaultPrompt;
+            status.Text = "Could not load your saved prompt. Using the default until you edit it.";
+        }
+        copyPrompt.Sensitive = ValidPrompt;
+        prompt.Buffer.Changed += (_, _) => SavePrompt();
+        Destroyed += (_, _) => original?.Dispose();
+        WatchCorner();
+    }
+
+    private static TextView Editor() => new()
+    {
+        WrapMode = WrapMode.WordChar,
+        AcceptsTab = false,
+        LeftMargin = 10,
+        RightMargin = 10,
+        TopMargin = 8,
+        BottomMargin = 8
+    };
+
+    private static Label Line(string text, string? style = null)
+    {
+        var label = new Label(text) { Wrap = true, Xalign = 0, Hexpand = true, MaxWidthChars = 62 };
+        if (style != null) label.StyleContext.AddClass(style);
+        return label;
+    }
+
+    private static Box Row(params Widget[] items)
+    {
+        var row = new Box(Orientation.Horizontal, 10);
+        foreach (Widget item in items) row.PackStart(item, item.Hexpand, true, 0);
+        return row;
+    }
+
+    private static Box Card(params Widget[] items)
+    {
+        var card = new Box(Orientation.Vertical, 9);
+        card.StyleContext.AddClass("sct-card");
+        foreach (Widget item in items) card.PackStart(item, false, false, 0);
+        return card;
+    }
+
+    private bool ValidPrompt => prompt.Buffer.Text is { Length: <= 4000 } text && !string.IsNullOrWhiteSpace(text);
+
+    private void SavePrompt()
+    {
+        copyPrompt.Sensitive = ValidPrompt;
+        if (!ValidPrompt)
+        {
+            status.Text = "Enter a prompt of 1 to 4,000 characters. This edit has not been saved.";
+            return;
+        }
+        try
+        {
+            new Preferences(prompt.Buffer.Text, null).Save(folder);
+            status.Text = "Prompt saved on this computer.";
+        }
+        catch { status.Text = "Could not save this prompt. You can still copy it."; }
+    }
+
+    internal void ShowWhenReady()
+    {
+        if (busy || license != null) return;
+        ShowAll();
+        Present();
+    }
+
+    internal void SelectArea()
+    {
+        if (isolated || busy || license != null) return;
+        busy = true;
+        ClearPreview();
+        Hide();
+        // Let the compositor finish hiding this window before starting the picker.
+        GLib.Timeout.Add(300, () => { _ = PickAsync(); return false; });
+    }
+
+    private async Task PickAsync()
+    {
+        byte[]? bytes = null;
+        string message = "Selection cancelled. No image is ready.";
+        try { bytes = await CaptureWorkflow.SelectAsync(LinuxCapture.SelectAsync); }
+        catch (InvalidOperationException ex) { message = ex.Message; }
+        catch { message = "Selection failed. Try Open PNG with a cropped screenshot."; }
+        Application.Invoke((_, _) =>
+        {
+            busy = false;
+            if (bytes == null) status.Text = message;
+            else ShowPreview(bytes);
+            ShowWhenReady();
+        });
+    }
+
+    private void ChooseFile()
+    {
+        if (isolated || busy) return;
+        busy = true;
+        ClearPreview();
+        var chooser = new FileChooserDialog("Open a cropped screenshot", this, FileChooserAction.Open,
+            "Cancel", ResponseType.Cancel, "Open", ResponseType.Accept);
+        var filter = new FileFilter { Name = "PNG screenshots" };
+        filter.AddMimeType("image/png");
+        chooser.AddFilter(filter);
+        try
+        {
+            if (chooser.Run() == (int)ResponseType.Accept) ShowPreview(CaptureWorkflow.LoadPng(chooser.Filename));
+            else status.Text = "No image selected.";
+        }
+        catch { status.Text = "Could not open this file. Choose a readable PNG up to 15 MB."; }
+        finally { chooser.Destroy(); busy = false; }
+    }
+
+    private void ShowPreview(byte[] png)
+    {
+        ClearPreview();
+        try
+        {
+            original = new Gdk.Pixbuf(CaptureWorkflow.ValidatePng(png));
+            double ratio = Math.Min(1, Math.Min(480.0 / original.Width, 155.0 / original.Height));
+            using var thumbnail = original.ScaleSimple(Math.Max(1, (int)(original.Width * ratio)),
+                Math.Max(1, (int)(original.Height * ratio)), Gdk.InterpType.Bilinear);
+            preview.Pixbuf = thumbnail;
+            preview.Show();
+            copyImage.Sensitive = clear.Sensitive = true;
+            status.Text = "Check your selection for private details before copying.";
+        }
+        catch
+        {
+            ClearPreview();
+            status.Text = "This image could not be read. Try a smaller PNG.";
+        }
+    }
+
+    private void ClearPreview()
+    {
+        preview.Hide();
+        preview.Clear();
+        original?.Dispose();
+        original = null;
+        copyImage.Sensitive = clear.Sensitive = false;
+    }
+
+    private static bool ShiftOnly(Gdk.ModifierType state) =>
+        (state & ~(Gdk.ModifierType.Button1Mask | Gdk.ModifierType.LockMask | Gdk.ModifierType.Mod2Mask)) == Gdk.ModifierType.ShiftMask;
+
+    private void WatchCorner()
+    {
+        AddEvents((int)(Gdk.EventMask.ButtonPressMask | Gdk.EventMask.ButtonReleaseMask | Gdk.EventMask.PointerMotionMask));
+        ButtonPressEvent += (_, e) =>
+        {
+            var ev = e.Event;
+            if (corner.Press(ev.X, ev.Y, ev.Window == Window && ev.Button == 1 && ShiftOnly(ev.State)))
+                e.RetVal = true;
+        };
+        MotionNotifyEvent += (_, e) =>
+        {
+            if (corner.Pending) corner.Move(e.Event.X, e.Event.Y, e.Event.Window == Window && ShiftOnly(e.Event.State));
+        };
+        ButtonReleaseEvent += (_, e) =>
+        {
+            var ev = e.Event;
+            if (!corner.Pending) return;
+            e.RetVal = true;
+            FinishClick(ev.X, ev.Y, ev.Window == Window && ev.Button == 1 && ShiftOnly(ev.State));
+        };
+        FocusOutEvent += (_, _) => corner.Cancel();
+        LeaveNotifyEvent += (_, _) => corner.Cancel();
+        KeyReleaseEvent += (_, _) => corner.Cancel();
+        ScrollEvent += (_, _) => corner.Cancel();
+    }
+
+    private void FinishClick(double x, double y, bool eligible)
+    {
+        if (!corner.Release(x, y, eligible) || busy || license != null) return;
+        license = new Dialog("Screenshot to Chat — License", this, DialogFlags.Modal | DialogFlags.DestroyWithParent,
+            "Close", ResponseType.Close);
+        license.SetDefaultSize(620, 520);
+        var text = Editor();
+        text.Editable = false;
+        text.Accessible.Name = "License";
+        text.Buffer.Text = LicenseDocument.Text;
+        var scroll = new ScrolledWindow { Margin = 12 };
+        scroll.Add(text);
+        license.ContentArea.PackStart(scroll, true, true, 0);
+        license.Response += (_, _) => license?.Destroy();
+        license.Destroyed += (_, _) => license = null;
+        license.ShowAll();
+    }
+
+    internal void SmokeTest()
+    {
+        if (!isolated || prompt.Buffer.Text != Preferences.DefaultPrompt || copyImage.Sensitive || clear.Sensitive)
+            throw new InvalidDataException();
+        prompt.Buffer.Text = "Fictional sample prompt";
+        if (Preferences.Load(folder).Prompt != prompt.Buffer.Text) throw new InvalidDataException();
+        prompt.Buffer.Text = new string('x', 4001);
+        if (copyPrompt.Sensitive || Preferences.Load(folder).Prompt != "Fictional sample prompt") throw new InvalidDataException();
+        using var sample = new Gdk.Pixbuf(Gdk.Colorspace.Rgb, false, 8, 160, 90);
+        sample.Fill(0x3975caff);
+        ShowPreview(sample.SaveToBuffer("png"));
+        if (!copyImage.Sensitive || !preview.Visible) throw new InvalidDataException();
+        ClearPreview();
+        if (copyImage.Sensitive || preview.Visible || original != null) throw new InvalidDataException();
+        if (corner.Press(3, 3, false) || !corner.Press(3, 3, ShiftOnly(Gdk.ModifierType.ShiftMask))) throw new InvalidDataException();
+        FinishClick(3, 3, true);
+        string packaged = File.ReadAllText(System.IO.Path.Combine(AppContext.BaseDirectory, "LICENSE"));
+        if (license is not { Visible: true } ||
+            license.ContentArea.Children.OfType<ScrolledWindow>().Single().Child is not TextView { Editable: false } document ||
+            document.Buffer.Text.ReplaceLineEndings() != packaged.ReplaceLineEndings()) throw new InvalidDataException();
+        license.Destroy();
+    }
+}

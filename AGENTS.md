@@ -4,4 +4,4 @@ All real Discord screenshots are private. Never use them in the repository, docu
 
 Keep the normal handoff user-initiated. Verify the foreground Discord desktop window and the fresh ChatGPT destination. Never silently switch to desktop capture, reuse an existing conversation, overwrite a draft, or retry a send. Keep automated tests offline.
 
-Use PowerShell 7 and scripts/verify.ps1 for validation. Keep hosted jobs public-only on free standard runners. Release tags require an explicit user request.
+Keep portable behavior and tests in src/Core and tests/Core. Use PowerShell 7 with scripts/verify.ps1 for Windows and Bash with scripts/verify-linux.sh on Linux or WSL 2. Linux selection is explicitly user-directed and the user reviews the crop before manually pasting. Keep hosted jobs public-only on free standard runners. Release tags require an explicit user request.

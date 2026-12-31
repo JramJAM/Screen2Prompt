@@ -1,4 +1,5 @@
 #requires -Version 7.4
+param([switch]$StageOnly)
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 Push-Location (Join-Path $PSScriptRoot '..')
@@ -9,7 +10,7 @@ try {
     }
     dotnet build tests/Tests.csproj -c Release --no-restore -warnaserror
     dotnet run --project tests/Tests.csproj -c Release --no-build --no-restore
-    & ./scripts/package.ps1 -Label dev
+    & ./scripts/package.ps1 -Label dev -StageOnly:$StageOnly
 } finally {
     Pop-Location
 }

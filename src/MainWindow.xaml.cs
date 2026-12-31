@@ -19,6 +19,12 @@ public partial class MainWindow : Window
     private bool closing;
     private nint handle;
     private bool sendKey, chooseKey;
+    private readonly CancellationTokenSource lifetime = new();
+    private sealed record Choice(Destination Target, string Label)
+    {
+        public override string ToString() => Label;
+    }
+    private Destination Selected => (DestinationPicker.SelectedItem as Choice)?.Target ?? Destination.Browser;
 
     internal MainWindow(string folder, bool isolated)
     {
@@ -26,11 +32,21 @@ public partial class MainWindow : Window
         this.isolated = isolated;
         InitializeComponent();
         WatchCorner();
+        var choices = new List<Choice>
+        {
+            new(Destination.Browser, "System browser (default)"),
+            new(Destination.BuiltIn, "Built-in browser")
+        };
+        if (DesktopChat.Available()) choices.Add(new(Destination.Desktop, "ChatGPT desktop (manual)"));
+        DestinationPicker.ItemsSource = choices;
+        DestinationPicker.SelectedIndex = 0;
         try
         {
             var saved = Preferences.Load(folder);
             region = saved.Region;
             Prompt.Text = saved.Prompt;
+            if (choices.Find(c => c.Target == saved.Target) is Choice selected) DestinationPicker.SelectedItem = selected;
+            else Status.Text = "ChatGPT desktop is unavailable. The system browser is selected.";
             canSave = true;
         }
         catch
@@ -51,6 +67,7 @@ public partial class MainWindow : Window
         Closing += (_, _) =>
         {
             closing = true;
+            lifetime.Cancel();
             if (!isolated)
             {
                 if (sendKey) UnregisterHotKey(handle, CaptureKey);
@@ -60,11 +77,33 @@ public partial class MainWindow : Window
         };
     }
 
+    private void TargetChanged(object sender, SelectionChangedEventArgs e)
+    {
+        UpdateLabels();
+        if (canSave) Save();
+    }
+
     private void UpdateLabels()
     {
         Area.Text = region == null ? "No area selected" : $"{region.Width} × {region.Height} pixels selected";
         if (chooseKey) Area.Text += "   ·   Ctrl + Alt + R";
-        Shortcut.Text = sendKey ? "Or press Ctrl + Alt + G in Discord to send immediately" : "Send shortcut unavailable. Use the button above.";
+        bool manual = Selected == Destination.Desktop;
+        TargetDescription.Text = Selected switch
+        {
+            Destination.Desktop => "Opens the installed app. Start a new chat and paste the image and prompt yourself.",
+            Destination.BuiltIn => "Uses a separate sign-in here. Automatically attaches and sends in a verified new chat.",
+            _ => "Uses your browser sign-in. Edge and Chrome can send automatically after checks. Other browsers use manual paste."
+        };
+        Notice.Text = Selected switch
+        {
+            Destination.Desktop => "Review the capture, then use Copy image and Copy prompt below.",
+            Destination.BuiltIn => "Check what’s visible. The selected area and prompt go to a new ChatGPT chat.",
+            _ => "Check what’s visible. Automatic image paste replaces your clipboard. Keep the new tab in front."
+        };
+        Send.Content = manual ? "Capture and open in 3 seconds" : "Capture and send in 3 seconds";
+        Shortcut.Text = !sendKey ? "Send shortcut unavailable. Use the button above." : manual
+            ? "Or press Ctrl + Alt + G in Discord to capture and open"
+            : "Or press Ctrl + Alt + G in Discord to send immediately";
         Send.IsEnabled = region != null && !string.IsNullOrWhiteSpace(Prompt.Text);
     }
 
@@ -81,7 +120,7 @@ public partial class MainWindow : Window
     private void Save()
     {
         if (isolated || !canSave) return;
-        try { new Preferences(Prompt.Text, region).Save(folder); }
+        try { new Preferences(Prompt.Text, region, Selected).Save(folder); }
         catch { Status.Text = "Could not save settings. Check the local app folder."; }
     }
 
@@ -93,7 +132,7 @@ public partial class MainWindow : Window
     private void ResetPrompt(object sender, RoutedEventArgs e) => Prompt.Text = Preferences.DefaultPrompt;
     private async void Choose(object sender, RoutedEventArgs e) => await CaptureAsync(true, true);
     private async void SendClick(object sender, RoutedEventArgs e) => await CaptureAsync(false, true);
-    private async void SignIn(object sender, RoutedEventArgs e) => await ChatAsync();
+    private async void OpenChat(object sender, RoutedEventArgs e) => await ChatAsync();
 
     private void Restore()
     {
@@ -107,7 +146,8 @@ public partial class MainWindow : Window
     {
         try
         {
-            return await Task.Run(() => DiscordCapture.Capture(selection)).WaitAsync(TimeSpan.FromSeconds(6));
+            return (await CaptureWorkflow.SelectAsync(async () =>
+                await Task.Run(() => DiscordCapture.Capture(selection)).WaitAsync(TimeSpan.FromSeconds(6))))!;
         }
         catch (TimeoutException)
         {
@@ -165,25 +205,70 @@ public partial class MainWindow : Window
     {
         busy = true;
         Controls.IsEnabled = false;
+        Fallback.IsEnabled = false;
         Status.Text = png == null ? "Opening ChatGPT…" : "Checking the new chat and image upload…";
-        var chat = new ChatWindow(folder);
         try
         {
-            Status.Text = await chat.Open(Prompt.Text, png);
-            if (png != null && Status.Text == Handoff.Clicked)
+            Status.Text = Selected switch
+            {
+                Destination.BuiltIn => await OpenBuiltIn(png),
+                Destination.Desktop => OpenDesktop(png),
+                _ => await OpenBrowser(png)
+            };
+            if (png != null && (Status.Text == Handoff.Clicked || Status.Text == BrowserHandoff.Sent))
                 DiscardPreview();
             else if (png != null) Restore();
         }
         catch
         {
-            if (chat.IsVisible && !closing && chat.Content is Microsoft.Web.WebView2.Wpf.WebView2 { CoreWebView2: null }) chat.Close();
-            Status.Text = "Chat interrupted. Check ChatGPT before retrying. Use the copy buttons if needed.";
+            Status.Text = png == null ? "Could not open ChatGPT. Check your chosen destination."
+                : "Handoff interrupted. Check ChatGPT before retrying. Use the copy buttons if needed.";
             Restore();
         }
         finally
         {
+            Fallback.IsEnabled = true;
             Controls.IsEnabled = true;
             busy = false;
+        }
+    }
+
+    private async Task<string> OpenBrowser(byte[]? png)
+    {
+        if (png == null)
+        {
+            BrowserHandoff.Open(BrowserHandoff.Home);
+            return "Use your normal ChatGPT sign-in in the browser.";
+        }
+
+        string url = BrowserHandoff.FreshUrl();
+        string prompt = Prompt.Text;
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
+        timeout.CancelAfter(TimeSpan.FromSeconds(55));
+        var token = timeout.Token;
+        BrowserHandoff.Open(url);
+        return await Task.Run(async () =>
+        {
+            using var target = new BrowserTarget(url, Dispatcher, token);
+            return await BrowserHandoff.Transfer(target, prompt, png, token);
+        }, token).WaitAsync(token);
+    }
+
+    private static string OpenDesktop(byte[]? png)
+    {
+        DesktopChat.Open();
+        return png == null ? "Opened the installed ChatGPT app." :
+            "Start a new chat in the desktop app. Copy and paste the image first, then the prompt. Nothing was sent.";
+    }
+
+    private async Task<string> OpenBuiltIn(byte[]? png)
+    {
+        var chat = new ChatWindow(folder);
+        try { return await chat.Open(Prompt.Text, png); }
+        catch
+        {
+            if (chat.IsVisible && !closing && chat.Content is Microsoft.Web.WebView2.Wpf.WebView2 { CoreWebView2: null }) chat.Close();
+            throw;
         }
     }
 

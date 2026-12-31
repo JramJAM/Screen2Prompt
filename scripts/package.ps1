@@ -1,5 +1,8 @@
 #requires -Version 7.4
-param([ValidatePattern('^(dev|\d{8}|v?\d+\.\d+\.\d+)$')][string]$Label = 'dev')
+param(
+    [ValidatePattern('^(dev|\d{8}|v?\d+\.\d+\.\d+)$')][string]$Label = 'dev',
+    [switch]$StageOnly
+)
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
@@ -9,9 +12,11 @@ try {
     $stage = Join-Path $root "build/stage-$([guid]::NewGuid())"
     $bundle = Join-Path $stage $name
     $publish = Join-Path $root 'build/publish'
-    $zip = Join-Path $root "dist/packages/$name-$Label.zip"
-    $out = Join-Path $root "dist/windows/$name"
-    $null = New-Item -ItemType Directory -Force -Path "$bundle/app","$bundle/docs/screenshots","dist/packages"
+    $packages = Join-Path $root $(if ($StageOnly) { 'build/validated' } else { 'dist/packages' })
+    $windows = if ($StageOnly) { $packages } else { Join-Path $root 'dist/windows' }
+    $zip = Join-Path $packages "$name-Windows-$Label.zip"
+    $out = Join-Path $windows $name
+    $null = New-Item -ItemType Directory -Force -Path "$bundle/app","$bundle/docs/screenshots",$packages
     dotnet publish src/ScreenshotToChat.csproj -c Release --no-restore -o $publish -warnaserror
     $assets = Get-Content src/obj/project.assets.json -Raw | ConvertFrom-Json -AsHashtable
     $runtime = $assets.project.frameworks.Values.downloadDependencies |
@@ -28,6 +33,7 @@ try {
         'LICENSE' = 'LICENSE'
         'README.md' = 'README.md'
         'docs/screenshots/setup.png' = 'docs/screenshots/setup.png'
+        'docs/screenshots/linux-setup.png' = 'docs/screenshots/linux-setup.png'
         'app/WebView2-LICENSE.txt' = "$publish/app/WebView2-LICENSE.txt"
         'app/WebView2-NOTICE.txt' = "$publish/app/WebView2-NOTICE.txt"
         'app/dotnet-LICENSE.txt' = "$core/LICENSE.TXT"

@@ -26,6 +26,8 @@ internal static class Program
             int result = 1;
             try
             {
+                await BrowserTests.Run(folder.FullName);
+                await WorkflowTests.Run(folder.FullName);
                 CaptureTests.Run();
                 CornerClickTests.Run();
                 var settings = new Preferences(Fiction, new(40, 50, 300, 100, 900, 600));
@@ -33,7 +35,7 @@ internal static class Program
                 Require(Preferences.Load(folder.FullName) == settings, "Settings round-trip");
                 await browser.EnsureCoreWebView2Async();
                 await TestComposer(browser);
-                Console.WriteLine("Synthetic PNG, capture boundaries, preferences and offline WebView2 checks passed.");
+                Console.WriteLine("Synthetic PNG, capture boundaries, destination, guarded browser handoff, preferences and offline WebView2 checks passed.");
                 result = 0;
             }
             catch (Exception ex) { Console.Error.WriteLine(ex); }

@@ -21,6 +21,7 @@
     <DebugType>embedded</DebugType>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Remove="linux/**/*.cs" />
     <InternalsVisibleTo Include="Tests" />
     <EmbeddedResource Include="Composer.js" />
     <EmbeddedResource Include="../LICENSE" LogicalName="LICENSE" />

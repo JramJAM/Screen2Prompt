@@ -2,54 +2,100 @@
 
 ## Overview
 
-Screenshot to Chat lets you ask ChatGPT whether a Discord sender shows signs of automation. You choose a message area once. Each time you send, the app captures that area, opens a fresh ChatGPT window, attaches the image, and submits your prompt.
+Screenshot to Chat helps you ask ChatGPT about possible signs of automation in Discord messages. Select the picture and customize the question on Windows or Linux. Both versions can open your usual browser. Windows also offers a separate built-in browser and a supported ChatGPT desktop app.
 
-The default prompt asks about the latest visible sender, evidence on both sides, human explanations, and uncertainty. A screenshot cannot prove who wrote a message. Treat the answer as a second opinion.
+The default question asks about the latest visible sender, evidence on both sides, possible human explanations, and uncertainty. A screenshot cannot prove who wrote a message. Treat the answer as a second opinion.
 
 ## Getting Started
 
-1. Start **Screenshot to Chat.exe**. Choose **Open ChatGPT** and sign in in that window. You can close the chat window afterward. The app uses a separate browser profile.
-2. Open the Discord desktop app. With Discord in front, press **Ctrl + Alt + R** and drag a rectangle around the messages. Press **Esc** to cancel. You can also click **Choose area** and switch to Discord within three seconds.
-3. Check the sample in Screenshot to Chat. Selecting an area sends nothing. Exclude names, avatars, unrelated conversations, and anything else you do not want to share.
-4. Read or change **Your prompt**. Keep Screenshot to Chat running while using the shortcuts.
+### Windows
 
-![Screenshot to Chat in dark mode with sign-in, Discord area selection, the default prompt, and capture controls](docs/screenshots/setup.png)
+1. Open **Screenshot to Chat.exe**. Leave **Open ChatGPT in** set to **System browser (default)** to use your usual browser session. Click **Open ChatGPT** to check your sign-in. No API key is needed.
+2. Bring the Discord desktop app to the front. Press **Ctrl + Alt + R** and drag a rectangle around the messages. Press **Esc** to cancel. You can also click **Choose area** and switch to Discord within three seconds.
+3. Review the sample. Choosing an area sends nothing. Exclude names, avatars, unrelated conversations, and anything else you do not want to share.
+4. Read or edit **Your prompt**. Keep Screenshot to Chat running while using the shortcuts.
+
+![Screenshot to Chat in dark mode with System browser selected, the message area controls, editable question, and clipboard notice](docs/screenshots/setup.png)
+
+### Linux
+
+1. Run **Screenshot to Chat**. Open Discord and make sure no unrelated content covers the messages.
+2. Click **Select area** and drag around only the messages you want to share. Alternatively, use your desktop screenshot tool to take a cropped picture, then choose **Open PNG…**.
+3. Review the preview and edit the question. Click **Open ChatGPT** and check that you have a new, empty chat in your normal browser.
+4. Use **Copy image** and paste into ChatGPT. Use **Copy prompt** and paste again. Check both items, then send. Keep the app open until you have pasted both.
+
+![Screenshot to Chat on Linux in dark mode with the capture, question, and manual copy controls](docs/screenshots/linux-setup.png)
 
 ## How to Use
 
-### Send a screenshot
+### Choose where ChatGPT opens on Windows
 
-With Discord in front, check the contents of your rectangle and press **Ctrl + Alt + G**. This sends immediately, without a confirmation. Alternatively, click **Capture and send in 3 seconds** and switch to Discord. The app asks ChatGPT in a new window. Read the answer there. No API key is needed.
+The app remembers your choice. You can change it from **Open ChatGPT in** at any time between captures.
 
-The rectangle stays in the same place relative to the Discord window. **Choose the area again after changing zoom, sidebars, layout, display scaling, or window size.** A layout change can put different information inside the same rectangle. Keep it visible on one monitor with no windows covering it.
+| Destination | What happens |
+| --- | --- |
+| **System browser (default)** | Windows opens a new ChatGPT link in your regular browser. On supported Edge or Chrome installations the app checks the new tab, enters the question, pastes the screenshot, and clicks Send once when it can verify the attachment and button. If it cannot verify the controls, use the copy buttons. |
+| **Built-in browser** | Opens a separate browser window with its own ChatGPT sign-in. The app checks the new chat, attaches the image, and submits the prompt without using the Windows clipboard. The built-in browser only starts when you use this choice. |
+| **ChatGPT desktop (manual)** | Appears when Windows can identify a supported ChatGPT installation. The app opens ChatGPT. Start a new chat yourself, then use **Copy image** and **Copy prompt**. No automatic paste or send is attempted. |
+
+### Capture messages on Windows
+
+With Discord in front, check the contents of the rectangle and press **Ctrl + Alt + G**. Alternatively, click the capture button and switch to Discord within three seconds. **Browser modes can send immediately without a confirmation.** Keep the new chat in front until the transfer finishes. Read the response there.
+
+The rectangle stays in the same place relative to the Discord window. Choose the area again after changing zoom, sidebars, layout, display scaling, or window size. A layout change can put different information inside the rectangle. Keep it visible on one monitor with no other windows covering it.
+
+### Capture messages on Linux
+
+Linux asks you to select a fresh area each time. It cannot verify the Discord window or browser composer, so you review and paste the result yourself. Under X11, drag to select the area or press **Esc** to cancel. Under Wayland, direct selection requires a desktop that supports **slurp** and **grim**. If selection is unavailable, use **Open PNG…**. Choose a PNG of up to 15 MB and 40 megapixels.
+
+For a shortcut, add the full path of the Linux launcher in your desktop’s custom keyboard shortcuts, followed by `--capture`. Put the path in quotes if it contains spaces. The shortcut starts selection. It never sends anything.
 
 ### Change the question
 
-Edit **Your prompt**. For example, “Do the repeated reminders about the Moon Orchard festival look scheduled? Explain what else could account for them.” Use **Restore default** to return to the original question. Your prompt and area are saved locally when you choose an area, send, or close the app.
+Edit **Your prompt**. For example, “Do the repeated reminders about the Moon Orchard festival look scheduled? Explain what else could account for them.” Select **Restore default** to go back to the original question. Your question is saved locally on each computer. Windows also saves the selected rectangle and destination.
 
-### Privacy and manual sending
+### Finish manually
 
-Only send content you are allowed to share with ChatGPT. The upload can start before the Send button is clicked. The app keeps its preview in memory. **Clear preview** removes it. Using a copy button places that item on the Windows clipboard, where clipboard history or sync may retain it. ChatGPT and the embedded browser can retain their own history and data.
+Check whether anything has already been sent or entered. In an empty chat, select **Copy image**, paste with **Ctrl + V**, then select **Copy prompt** and paste again. Review the picture and question before sending. If one item is already present, copy only the missing item. **Clear preview** removes the picture from Screenshot to Chat.
 
-Settings and the separate browser profile are under `%LOCALAPPDATA%\ScreenshotToChat`. Sign out in the chat window when using a shared PC. Closing the main window closes the app’s chat windows.
+### Privacy
+
+Only share messages you are allowed to send. Uploading can start before Send is clicked. On Windows, the automatic system browser link contains a random tab identifier. It carries no prompt or image. The app uses Windows accessibility controls to check the browser and composer. It does not read sign-in credentials.
+
+On Windows, automatic image paste replaces the clipboard. The app asks Windows to exclude that paste from history and cloud sync, then tries to clear it if unchanged. Manual copying can leave content in clipboard history. The app keeps its preview in memory. ChatGPT, your browser, or clipboard managers may retain their own data.
+
+Linux settings are in `~/.config/ScreenshotToChat` or your chosen XDG configuration directory. Windows settings are under `%LOCALAPPDATA%\ScreenshotToChat`. The optional built-in browser keeps a separate profile there. Closing the main window closes built-in chats. External browser and desktop windows stay open.
 
 ## System Requirements
 
-- Windows 11 on an x64 PC with the Microsoft Edge WebView2 Runtime.
-- Discord, Discord PTB, or Discord Canary installed in the standard per-user location. The Discord website is unsupported.
+### Windows
+
+- Windows 11 x64 and a standard per-user installation of Discord, Discord PTB, or Discord Canary. Discord in a web browser is unsupported.
 - Internet access and a ChatGPT account with image uploads available.
+- A default browser. Automatic paste and send require a supported Edge or Chrome installation under Program Files and recognizable English controls. Other browsers use manual paste.
+- Microsoft Edge WebView2 Runtime only for the built-in browser.
+
+### Linux
+
+- An x64 Linux desktop with GTK 3, a default browser, and the desktop’s link opener (usually **xdg-open**).
+- X11 or Wayland. For supported Wayland desktops install **slurp** and **grim** using your distribution’s package manager, or use the PNG option.
+- A Discord window or a cropped screenshot, internet access, and a ChatGPT account that can upload images.
 
 ## Installation
 
-This is a development build. There is no published release yet. If you have the Windows ZIP, extract the whole **Screenshot to Chat** folder. Keep its **app** and **docs** folders alongside the executable. Open **Screenshot to Chat.exe**. The .NET runtime is included.
+These are development builds. There is no published release yet. Both packages include their own .NET runtime. Keep **app** and **docs** beside the launcher.
+
+- **Windows** — Extract the entire Windows ZIP. Open **Screenshot to Chat.exe**.
+- **Linux** — Extract the Linux **.tar.gz** archive into a writable folder on your computer. Open the extracted **Screenshot to Chat** folder and run **Screenshot to Chat**. If your file manager opens it as text, open a terminal in that folder and run `./"Screenshot to Chat"`.
 
 ## Troubleshooting
 
-- **The send button is disabled.** Choose a message area and enter a prompt.
-- **A shortcut does nothing.** Keep the app open and use the buttons if another program owns a shortcut.
-- **Discord cannot be captured.** Restore the main desktop window, uncover the selection, and choose the area again. A blank capture is rejected.
-- **ChatGPT asks you to sign in or shows a dialog.** Complete that step in the app’s chat window. Check that uploads are available before trying again.
-- **An upload or send stops.** Check the chat first to avoid a duplicate. The website may have changed or restored a draft. To finish manually, open an empty chat, click **Copy image**, paste, then click **Copy prompt** and paste. Check both items before sending. If the embedded window cannot sign in, use your normal browser at [ChatGPT](https://chatgpt.com/).
-- **The chat window fails to open.** Check your connection and install or repair the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
+- **Linux selection is unavailable.** Use the desktop screenshot tool to select just the message area and open the resulting PNG in the app.
+- **The Windows capture button is disabled.** Choose an area and enter a question.
+- **A Windows shortcut does nothing.** Keep the app open and use the buttons if another program owns a shortcut.
+- **Windows cannot capture Discord.** Restore its main window, uncover the selection, and choose the area again. The app rejects blank captures.
+- **Automatic sending stops.** Check the new tab first. Sign-in screens, restored drafts, redirects, changes to the website, or a change of focus can interrupt the transfer. Use the copy buttons to finish manually and avoid duplicate messages.
+- **ChatGPT desktop is missing on Windows.** Use System browser if Windows cannot identify a supported ChatGPT app.
+- **The built-in window fails to open.** Use your system browser or repair the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
 
 Screenshot to Chat is licensed under [MIT + Commons Clause](LICENSE). Copyright 2026 JramJAM.

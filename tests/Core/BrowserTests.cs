@@ -1,0 +1,95 @@
+using System.IO;
+using System.Text.Json;
+
+namespace ScreenshotToChat;
+
+internal static class BrowserTests
+{
+    private const string Prompt = "Fictional moon orchard";
+    private static readonly byte[] Sample = [1, 2, 3];
+
+    private static void Require(bool ok, string description)
+    {
+        if (!ok) throw new InvalidOperationException(description);
+    }
+
+    private sealed class Fixture(params PageState[] states) : IBrowserTarget
+    {
+        private readonly Queue<PageState> queue = new(states);
+        internal string Calls = "";
+        public PageState Check(string expected)
+        {
+            Require(expected == (Calls.Length == 0 ? "" : Prompt), "Unexpected prompt state");
+            return queue.Count == 0 ? PageState.Blocked : queue.Dequeue();
+        }
+
+        public bool SetPrompt(string prompt)
+        {
+            Calls += "P";
+            return prompt == Prompt;
+        }
+
+        public bool PasteImage(string prompt, byte[] png)
+        {
+            Calls += "I";
+            return prompt == Prompt && png == Sample;
+        }
+
+        public bool Send(string prompt)
+        {
+            Calls += "S";
+            return prompt == Prompt;
+        }
+    }
+
+    internal static async Task Run(string folder)
+    {
+        string url = BrowserHandoff.FreshUrl();
+        Require(url != BrowserHandoff.FreshUrl() && BrowserHandoff.Match(url, url, url), "Fresh tab address");
+        Require(BrowserHandoff.Match(url, url["https://".Length..], url), "Browser hides scheme");
+        foreach (string other in new[] { BrowserHandoff.Home, BrowserHandoff.FreshUrl(),
+            url.Replace("chatgpt.com", "chatgpt.com.example.invalid"), url.Replace("https", "http"),
+            url.Replace("/#", "/c/old#"), url.Replace("/#", "/auth/login#"), url + "1" })
+        {
+            Require(!BrowserHandoff.Match(url, other, url) && !BrowserHandoff.Match(url, url, other) &&
+                !BrowserHandoff.Match(other, other, url), "Incorrect tab accepted");
+        }
+
+        Require(!BrowserHandoff.Match(BrowserHandoff.Home, BrowserHandoff.Home, BrowserHandoff.Home),
+            "A plain home tab must never receive a capture");
+        var region = new CaptureRegion(10, 20, 300, 100, 800, 600);
+        File.WriteAllText(Path.Combine(folder, "settings.json"), JsonSerializer.Serialize(new { Prompt, Region = region }));
+        Require(Preferences.Load(folder) == new Preferences(Prompt, region, Destination.Browser), "Upgrade defaults");
+        foreach (var target in Enum.GetValues<Destination>())
+        {
+            var prefs = new Preferences(Prompt, region, target);
+            prefs.Save(folder);
+            Require(Preferences.Load(folder) == prefs, "Destination persistence");
+        }
+
+        static async Task Scenario(string calls, params PageState[] states)
+        {
+            var target = new Fixture(states);
+            string result = await BrowserHandoff.Transfer(target, Prompt, Sample, CancellationToken.None, 0);
+            Require(target.Calls == calls && (result == BrowserHandoff.Sent) == calls.EndsWith('S'), "Wrong handoff sequence " + calls);
+        }
+
+        const PageState empty = PageState.Empty, ready = PageState.Ready, blocked = PageState.Blocked;
+        await Scenario("PIS", PageState.Waiting, empty, empty, empty, PageState.Uploading, ready, ready);
+        await Scenario("", blocked);
+        await Scenario("", empty, blocked);
+        await Scenario("", ready);
+        await Scenario("P", empty, empty, blocked);
+        await Scenario("P", empty, empty, ready);
+        await Scenario("PI", empty, empty, empty, PageState.Waiting);
+        await Scenario("PI", empty, empty, empty, ready, blocked);
+        await Scenario("PI", Enumerable.Repeat(empty, 80).ToArray());
+        var canceled = new Fixture(empty);
+        try
+        {
+            await BrowserHandoff.Transfer(canceled, Prompt, Sample, new CancellationToken(true));
+            throw new InvalidOperationException("Cancellation was ignored");
+        }
+        catch (OperationCanceledException) { Require(canceled.Calls == "", "Canceled transfer made changes"); }
+    }
+}

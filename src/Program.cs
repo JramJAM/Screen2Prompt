@@ -2,7 +2,6 @@ using System.IO;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using Microsoft.Web.WebView2.Core;
 
 namespace ScreenshotToChat;
 
@@ -56,8 +55,18 @@ internal static class Program
                     }
                     else
                     {
-                        _ = CoreWebView2Environment.GetAvailableBrowserVersionString();
-                        _ = typeof(Handoff).Assembly.GetManifestResourceStream("ScreenshotToChat.Composer.js")
+                        if (window.DestinationPicker.SelectedIndex != 0 || window.DestinationPicker.Items.Count < 2 ||
+                            AppDomain.CurrentDomain.GetAssemblies().Any(a => a.GetName().Name?.StartsWith("Microsoft.Web.WebView2", StringComparison.Ordinal) == true))
+                            throw new InvalidDataException();
+                        window.DestinationPicker.SelectedIndex = 1;
+                        if (!window.TargetDescription.Text.Contains("separate sign-in", StringComparison.Ordinal)) throw new InvalidDataException();
+                        if (window.DestinationPicker.Items.Count == 3)
+                        {
+                            window.DestinationPicker.SelectedIndex = 2;
+                            if (!window.TargetDescription.Text.Contains("yourself", StringComparison.Ordinal)) throw new InvalidDataException();
+                        }
+                        window.DestinationPicker.SelectedIndex = 0;
+                        using var script = typeof(Program).Assembly.GetManifestResourceStream("ScreenshotToChat.Composer.js")
                             ?? throw new InvalidDataException();
                         bool verified = false;
                         string packaged = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "LICENSE"));
