@@ -1,0 +1,122 @@
+using System.IO;
+using System.Text;
+using System.Windows;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.Wpf;
+
+namespace ScreenshotToChat;
+
+internal static class Program
+{
+    private const string Fiction = "Is the moon orchard keeper automated? \"Consider both sides.\"";
+    private static readonly byte[] Image = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aK3sAAAAASUVORK5CYII=");
+
+    [STAThread]
+    private static int Main()
+    {
+        var folder = Directory.CreateTempSubdirectory("SyntheticChat-");
+        var app = new Application();
+        var browser = new WebView2
+        {
+            CreationProperties = new CoreWebView2CreationProperties { UserDataFolder = folder.FullName }
+        };
+        var window = new Window { Content = browser, Left = -6000, Top = 0, Width = 900, Height = 600, ShowActivated = false, ShowInTaskbar = false };
+        window.Loaded += async (_, _) =>
+        {
+            int result = 1;
+            try
+            {
+                CaptureTests.Run();
+                CornerClickTests.Run();
+                var settings = new Preferences(Fiction, new(40, 50, 300, 100, 900, 600));
+                settings.Save(folder.FullName);
+                Require(Preferences.Load(folder.FullName) == settings, "Settings round-trip");
+                await browser.EnsureCoreWebView2Async();
+                await TestComposer(browser);
+                Console.WriteLine("Synthetic PNG, capture boundaries, preferences and offline WebView2 checks passed.");
+                result = 0;
+            }
+            catch (Exception ex) { Console.Error.WriteLine(ex); }
+            finally
+            {
+                browser.Dispose();
+                app.Shutdown(result);
+            }
+        };
+        int code = app.Run(window);
+        for (int i = 0; i < 15 && folder.Exists; i++)
+        {
+            try { folder.Delete(true); break; }
+            catch (IOException) { Thread.Sleep(150); }
+            catch (UnauthorizedAccessException) { Thread.Sleep(150); }
+        }
+        return code;
+    }
+
+    private static void Require(bool condition, string name)
+    {
+        if (!condition) throw new Exception($"Failed: {name}");
+    }
+
+    private static async Task TestComposer(WebView2 browser)
+    {
+        // Serve an entirely fictional chat in memory. Intercept every WebView request before navigation.
+        var core = browser.CoreWebView2;
+        string html = "";
+        core.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All);
+        core.WebResourceRequested += (_, e) =>
+        {
+            var bytes = Encoding.UTF8.GetBytes(e.ResourceContext == CoreWebView2WebResourceContext.Document ? html : "");
+            e.Response = core.Environment.CreateWebResourceResponse(new MemoryStream(bytes), 200, "OK", "Content-Type: text/html; charset=utf-8");
+        };
+        const string modern = """
+            <textarea id="mobile-composer-prompt"></textarea>
+            <input id="octane-mobile-composer-photos-input" type="file" accept="image/*" onchange="attach(this.files[0])">
+            <button type="button" data-composer-submit onclick="clicks++">Send</button>
+            """;
+        const string legacy = """
+            <div id="prompt-textarea" contenteditable="true" onpaste="attach(event.clipboardData.files[0]);event.preventDefault()"></div>
+            <button type="button" data-testid="send-button" onclick="clicks++">Send</button>
+            """;
+        async Task Run(string body, string expected, string url = Handoff.Home, string after = "", int clicks = 0, int uploads = 0)
+        {
+            html = $$"""
+                <!DOCTYPE html><form>{{body}}</form>
+                <script>
+                let clicks=0, uploads=0;
+                function attach(file) {
+                    if (file.type !== 'image/png' || file.size !== {{Image.Length}}) return;
+                    uploads++;
+                    let img = new Image(); img.src = URL.createObjectURL(file); img.width = img.height = 30;
+                    document.forms[0].append(img);
+                    {{after}}
+                }
+                </script>
+                """;
+            var loaded = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            void Load(object? s, CoreWebView2NavigationCompletedEventArgs e) => loaded.TrySetResult(e.IsSuccess);
+            core.NavigationCompleted += Load;
+            core.Navigate(url);
+            Require(await loaded.Task.WaitAsync(TimeSpan.FromSeconds(10)), "Load fixture");
+            core.NavigationCompleted -= Load;
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+            string result = await Handoff.Submit(browser, Fiction, Image, timeout.Token);
+            Require(result.Contains(expected), expected + " / " + result);
+            Require(await browser.ExecuteScriptAsync("[clicks, uploads]") == $"[{clicks},{uploads}]", "Upload and send counts");
+        }
+
+        await Run(modern, "Send clicked once", clicks: 1, uploads: 1);
+        await Run(legacy, "Send clicked once", clicks: 1, uploads: 1);
+        await Run(modern, "not an empty", "https://chatgpt.com/c/fictional");
+        await Run(modern, "not an empty", "https://chatgpt.com.example.invalid/");
+        await Run(modern.Replace("</textarea>", "Existing draft</textarea>"), "untouched");
+        await Run(modern + "<button data-login-button>Login</button>", "Sign in");
+        await Run(modern + "<div role='dialog'>Fictional dialog</div>", "dialog");
+        await Run(modern + "<div data-message-author-role='user'>fiction</div>", "not an empty");
+        await Run(modern + "<button aria-label='Remove attachment'>Remove</button>", "untouched");
+        await Run(modern, "Send clicked once", after: "let send=document.querySelector('button'); send.disabled=true; setTimeout(()=>send.disabled=false,1100)", clicks: 1, uploads: 1);
+        await Run(modern, "prompt changed", after: "document.querySelector('textarea').value='different'", uploads: 1);
+        await Run(modern, "not an empty", after: "history.pushState({},'', '/c/other')", uploads: 1);
+        await Run(modern, "verify the upload", after: "img.setAttribute('data-upload-error','true')", uploads: 1);
+    }
+}

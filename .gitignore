@@ -1,0 +1,13 @@
+/build/
+/dist/
+**/bin/
+**/obj/
+.vs/
+*.user
+*.WebView2/
+*.dmp
+*.log
+*.png
+!docs/screenshots/*.png
+settings.json
+.env
