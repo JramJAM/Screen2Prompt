@@ -1,7 +1,7 @@
 using System.IO;
 using System.Text.Json;
 
-namespace ScreenshotToChat;
+namespace ScreenToBotCheck;
 
 internal static class BrowserTests
 {
@@ -44,6 +44,22 @@ internal static class BrowserTests
 
     internal static async Task Run(string folder)
     {
+        string root = Path.Combine(folder, "upgrade");
+        string current = Path.Combine(root, "ScreenToBotCheck");
+        string previous = Path.Combine(root, "ScreenshotToChat");
+        Require(Preferences.DataFolder(root) == current, "New installs use the renamed folder");
+        var saved = new Preferences(Prompt, new CaptureRegion(1, 2, 300, 150, 800, 600), Destination.BuiltIn);
+        saved.Save(previous);
+        string profile = Path.Combine(previous, "Browser");
+        Directory.CreateDirectory(profile);
+        File.WriteAllText(Path.Combine(profile, "fictional.txt"), "sample");
+        string upgrade = Preferences.DataFolder(root);
+        Require(upgrade == previous && Preferences.Load(upgrade) == saved &&
+            File.Exists(Path.Combine(upgrade, "Browser", "fictional.txt")), "Preserve existing settings and browser profile");
+        Directory.CreateDirectory(current);
+        Require(Preferences.DataFolder(root) == current && Preferences.Load(previous) == saved,
+            "Keep existing folders separate");
+
         string url = BrowserHandoff.FreshUrl();
         Require(url != BrowserHandoff.FreshUrl() && BrowserHandoff.Match(url, url, url), "Fresh tab address");
         Require(BrowserHandoff.Match(url, url["https://".Length..], url), "Browser hides scheme");

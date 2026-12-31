@@ -3,7 +3,7 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
-namespace ScreenshotToChat;
+namespace ScreenToBotCheck;
 
 internal static class Program
 {
@@ -12,9 +12,9 @@ internal static class Program
     {
         bool manual = args is ["--manual"];
         bool isolated = manual || args is ["--smoke"];
-        string folder = isolated ? Directory.CreateTempSubdirectory("ScreenshotToChat-").FullName
-            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ScreenshotToChat");
-        using var instance = new Mutex(true, isolated ? null : @"Local\ScreenshotToChat.Main", out bool created);
+        string folder = isolated ? Directory.CreateTempSubdirectory("ScreenToBotCheck-").FullName
+            : Preferences.DataFolder(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
+        using var instance = new Mutex(true, isolated ? null : @"Local\ScreenToBotCheck.Main", out bool created);
         if (!created) return 0;
 #pragma warning disable WPF0001 // WPF Fluent resources follow the Windows theme at runtime.
         var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose, ThemeMode = manual ? ThemeMode.Dark : ThemeMode.System };
@@ -55,7 +55,7 @@ internal static class Program
                     }
                     else
                     {
-                        if (window.DestinationPicker.SelectedIndex != 0 || window.DestinationPicker.Items.Count < 2 ||
+                        if (window.Title != "Screen to Bot Check" || window.DestinationPicker.SelectedIndex != 0 || window.DestinationPicker.Items.Count < 2 ||
                             AppDomain.CurrentDomain.GetAssemblies().Any(a => a.GetName().Name?.StartsWith("Microsoft.Web.WebView2", StringComparison.Ordinal) == true))
                             throw new InvalidDataException();
                         window.DestinationPicker.SelectedIndex = 1;
@@ -66,7 +66,7 @@ internal static class Program
                             if (!window.TargetDescription.Text.Contains("yourself", StringComparison.Ordinal)) throw new InvalidDataException();
                         }
                         window.DestinationPicker.SelectedIndex = 0;
-                        using var script = typeof(Program).Assembly.GetManifestResourceStream("ScreenshotToChat.Composer.js")
+                        using var script = typeof(Program).Assembly.GetManifestResourceStream("ScreenToBotCheck.Composer.js")
                             ?? throw new InvalidDataException();
                         bool verified = false;
                         string packaged = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "LICENSE"));

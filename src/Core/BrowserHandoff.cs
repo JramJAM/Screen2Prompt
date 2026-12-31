@@ -1,6 +1,6 @@
 using System.Diagnostics;
 
-namespace ScreenshotToChat;
+namespace ScreenToBotCheck;
 
 // Bind the handoff to one new document. Neither the prompt nor the image goes into the URL.
 internal static class BrowserHandoff
@@ -8,17 +8,20 @@ internal static class BrowserHandoff
     internal const string Home = "https://chatgpt.com/";
     internal const string Manual = "Automatic handoff stopped. Check the browser draft before using Copy image and Copy prompt.";
     internal const string Sent = "Send clicked once. Check your browser for the response.";
-    internal static string FreshUrl() => Home + "#sct-" + Guid.NewGuid().ToString("N");
+    private const string FreshPrefix = Home + "#stbc-";
+    internal static string FreshUrl() => FreshPrefix + Guid.NewGuid().ToString("N");
+
+    private static bool IsFreshUrl(string url) =>
+        url.StartsWith(FreshPrefix, StringComparison.Ordinal) &&
+        Guid.TryParseExact(url[FreshPrefix.Length..], "N", out _);
 
     internal static bool Match(string url, string? address, string? page) =>
-        url.StartsWith(BrowserHandoff.Home + "#sct-", StringComparison.Ordinal) &&
-        Guid.TryParseExact(url[(BrowserHandoff.Home.Length + 5)..], "N", out _) &&
+        IsFreshUrl(url) &&
         page == url && (address == url || address == url["https://".Length..]);
 
     internal static void Open(string url)
     {
-        if (url != Home && !(url.StartsWith(Home + "#sct-", StringComparison.Ordinal) &&
-            Guid.TryParseExact(url[(Home.Length + 5)..], "N", out _)))
+        if (url != Home && !IsFreshUrl(url))
             throw new InvalidOperationException();
         Process.Start(new ProcessStartInfo(url) { UseShellExecute = true })?.Dispose();
     }

@@ -1,6 +1,6 @@
-using ScreenshotToChat;
+using ScreenToBotCheck;
 
-var folder = Directory.CreateTempSubdirectory("screenshot-to-chat-");
+var folder = Directory.CreateTempSubdirectory("screen-to-bot-check-");
 try
 {
     Gtk.Application.Init();

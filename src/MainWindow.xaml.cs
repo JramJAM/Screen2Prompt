@@ -5,7 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media.Imaging;
 
-namespace ScreenshotToChat;
+namespace ScreenToBotCheck;
 
 public partial class MainWindow : Window
 {

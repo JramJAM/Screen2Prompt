@@ -3,7 +3,7 @@
 using System;
 using System.IO;
 
-namespace ScreenshotToChat;
+namespace ScreenToBotCheck;
 
 internal static class LicenseDocument
 {

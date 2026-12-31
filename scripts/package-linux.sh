@@ -3,12 +3,12 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 label=${1:-dev}
 [[ "$label" =~ ^(dev|[0-9]{8}|v?[0-9]+\.[0-9]+\.[0-9]+)$ ]] || exit 2
-name='Screenshot to Chat'
+name='Screen to Bot Check'
 stage=$(mktemp -d)
 trap 'rm -rf -- "$stage"' EXIT
 bundle="$stage/$name"
 mkdir -p "$bundle/docs/screenshots" dist/linux dist/packages
-dotnet publish src/linux/ScreenshotToChat.Linux.csproj -c Release --no-restore -warnaserror -o "$bundle/app"
+dotnet publish src/linux/ScreenToBotCheck.Linux.csproj -c Release --no-restore -warnaserror -o "$bundle/app"
 install -m 644 LICENSE README.md "$bundle/"
 install -m 644 docs/screenshots/{setup,linux-setup}.png "$bundle/docs/screenshots/"
 install -m 644 /usr/share/common-licenses/LGPL-2 "$bundle/app/GtkSharp-LICENSE.txt"
@@ -17,16 +17,16 @@ cat > "$bundle/$name" <<'LAUNCHER'
 #!/bin/sh
 set -eu
 base=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
-exec "$base/app/ScreenshotToChat" "$@"
+exec "$base/app/ScreenToBotCheck" "$@"
 LAUNCHER
-chmod 755 "$bundle/$name" "$bundle/app/ScreenshotToChat"
+chmod 755 "$bundle/$name" "$bundle/app/ScreenToBotCheck"
 # Only the compiler's portable runtime and the explicitly selected documentation belong here.
 python3 - "$bundle" <<'PY'
 import json, pathlib, shutil, sys
 root = pathlib.Path(sys.argv[1])
 app = root / "app"
 assets = json.loads(pathlib.Path("src/linux/obj/project.assets.json").read_text(encoding="utf-8-sig"))
-version = next(p.split("/")[1] for p in json.loads((app/"ScreenshotToChat.deps.json").read_text())["libraries"]
+version = next(p.split("/")[1] for p in json.loads((app/"ScreenToBotCheck.deps.json").read_text())["libraries"]
                if p.lower().startswith("runtimepack.microsoft.netcore.app.runtime.linux-x64/"))
 runtime = pathlib.Path(assets["project"]["restore"]["packagesPath"]) / "microsoft.netcore.app.runtime.linux-x64" / version
 for notice in ["LICENSE.TXT", "THIRD-PARTY-NOTICES.TXT"]:
@@ -35,13 +35,13 @@ for path in root.rglob("*"):
     if path.is_symlink():
         raise SystemExit("Unexpected symlink in package")
     if path.is_file() and path.parent == app:
-        if path.name not in ("ScreenshotToChat", "createdump", "LICENSE", "ScreenshotToChat.deps.json", "ScreenshotToChat.runtimeconfig.json") and path.suffix.lower() not in (".dll", ".so", ".txt"):
+        if path.name not in ("ScreenToBotCheck", "createdump", "LICENSE", "ScreenToBotCheck.deps.json", "ScreenToBotCheck.runtimeconfig.json") and path.suffix.lower() not in (".dll", ".so", ".txt"):
             raise SystemExit(f"Unexpected supporting file {path.name}")
 PY
 zip="dist/packages/$name-Linux-$label.tar.gz"
 find "$bundle" -type d -exec chmod 755 {} +
 find "$bundle/app" -type f -exec chmod 644 {} +
-chmod 755 "$bundle/app/ScreenshotToChat" "$bundle/app/createdump"
+chmod 755 "$bundle/app/ScreenToBotCheck" "$bundle/app/createdump"
 tar -C "$stage" --owner=0 --group=0 --numeric-owner -czf "$stage/package.tar.gz" "$name"
 mkdir "$stage/check"
 tar -xzf "$stage/package.tar.gz" -C "$stage/check"
@@ -49,7 +49,7 @@ diff -qr "$bundle" "$stage/check/$name"
 (
     cd "$stage/check/$name"
     test -x "./$name"
-    test -x app/ScreenshotToChat
+    test -x app/ScreenToBotCheck
     cmp LICENSE app/LICENSE
     test -s app/GtkSharp.dll
     test -s app/dotnet-LICENSE.TXT

@@ -1,6 +1,6 @@
 using Gtk;
 
-namespace ScreenshotToChat;
+namespace ScreenToBotCheck;
 
 internal static class Program
 {
@@ -11,7 +11,7 @@ internal static class Program
         if (args is not ([] or ["--capture"])) return 2;
 
         // GApplication forwards launches to the existing window on desktops with a session bus.
-        using var app = new Application("io.github.JramJAM.ScreenshotToChat", GLib.ApplicationFlags.None);
+        using var app = new Application("io.github.JramJAM.ScreenToBotCheck", GLib.ApplicationFlags.None);
         using var capture = new GLib.SimpleAction("capture", null);
         LinuxWindow? window = null;
         capture.Activated += (_, _) => window?.SelectArea();
@@ -22,7 +22,7 @@ internal static class Program
             {
                 string config = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData,
                     Environment.SpecialFolderOption.DoNotVerify);
-                window = new LinuxWindow(Path.Combine(config, "ScreenshotToChat"));
+                window = new LinuxWindow(Preferences.DataFolder(config));
                 app.AddWindow(window);
                 if (args is ["--capture"])
                 {
@@ -34,12 +34,12 @@ internal static class Program
         };
         if (args is ["--capture"] && app.Register(null) && app.IsRemote)
             app.ActivateAction("capture", null);
-        return ((GLib.Application)app).Run("screenshot-to-chat", []);
+        return ((GLib.Application)app).Run("screen-to-bot-check", []);
     }
 
     private static int CheckWindow(bool manual)
     {
-        string folder = Directory.CreateTempSubdirectory("ScreenshotToChat-").FullName;
+        string folder = Directory.CreateTempSubdirectory("ScreenToBotCheck-").FullName;
         try
         {
             if (manual)

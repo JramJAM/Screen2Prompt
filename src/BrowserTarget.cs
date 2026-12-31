@@ -6,7 +6,7 @@ using System.Windows.Automation;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 
-namespace ScreenshotToChat;
+namespace ScreenToBotCheck;
 
 // Use only the foreground browser's accessibility controls. Never inspect browser profiles.
 internal sealed class BrowserTarget(string url, Dispatcher ui, CancellationToken cancel) : IBrowserTarget, IDisposable

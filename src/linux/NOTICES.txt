@@ -1,4 +1,4 @@
-Screenshot to Chat is distributed under the MIT License with the Commons Clause condition. See LICENSE for the complete text.
+Screen to Bot Check is distributed under the MIT License with the Commons Clause condition. See LICENSE for the complete text.
 
 The separate, unmodified GtkSharp, AtkSharp, CairoSharp, GdkSharp, GioSharp, GLibSharp and PangoSharp libraries are by the GtkSharp Contributors. Their GNU Library General Public License v2 is included in GtkSharp-LICENSE.txt. These are dynamically linked assemblies. Their source and build instructions are available at https://github.com/GtkSharp/GtkSharp. The application license does not apply to these libraries.
 

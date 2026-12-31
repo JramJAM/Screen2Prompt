@@ -1,4 +1,4 @@
-namespace ScreenshotToChat;
+namespace ScreenToBotCheck;
 
 internal static class LinuxCaptureTests
 {

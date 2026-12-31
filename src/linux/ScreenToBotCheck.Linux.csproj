@@ -2,11 +2,14 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
-    <RootNamespace>ScreenshotToChat</RootNamespace>
-    <AssemblyName>ScreenshotToChat</AssemblyName>
-    <Product>Screenshot to Chat</Product>
+    <RootNamespace>ScreenToBotCheck</RootNamespace>
+    <AssemblyName>ScreenToBotCheck</AssemblyName>
+    <Product>Screen to Bot Check</Product>
+    <AssemblyTitle>Screen to Bot Check</AssemblyTitle>
     <Copyright>Copyright 2026 JramJAM</Copyright>
     <Authors>JramJAM</Authors>
+    <Company>JramJAM</Company>
+    <RepositoryUrl>https://github.com/JramJAM/Screen-to-Bot-Check</RepositoryUrl>
     <PackageLicenseFile>LICENSE</PackageLicenseFile>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>

@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Text.RegularExpressions;
 
-namespace ScreenshotToChat;
+namespace ScreenToBotCheck;
 
 internal static class LinuxCapture
 {

@@ -4,7 +4,7 @@ using System;
 using System.Windows;
 using System.Windows.Input;
 
-namespace ScreenshotToChat;
+namespace ScreenToBotCheck;
 
 public partial class MainWindow
 {

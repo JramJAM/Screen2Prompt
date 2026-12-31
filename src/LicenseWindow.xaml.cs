@@ -1,6 +1,6 @@
 using System.Windows;
 
-namespace ScreenshotToChat;
+namespace ScreenToBotCheck;
 
 public partial class LicenseWindow : Window
 {

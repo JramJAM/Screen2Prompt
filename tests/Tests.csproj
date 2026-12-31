@@ -11,6 +11,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Remove="linux/**/*.cs" />
-    <ProjectReference Include="../src/ScreenshotToChat.csproj" />
+    <ProjectReference Include="../src/ScreenToBotCheck.csproj" />
   </ItemGroup>
 </Project>

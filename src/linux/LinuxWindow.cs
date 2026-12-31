@@ -1,6 +1,6 @@
 using Gtk;
 
-namespace ScreenshotToChat;
+namespace ScreenToBotCheck;
 
 internal sealed class LinuxWindow : Window
 {
@@ -19,7 +19,7 @@ internal sealed class LinuxWindow : Window
     private Dialog? license;
     private bool busy;
 
-    internal LinuxWindow(string folder, bool isolated = false) : base("Screenshot to Chat")
+    internal LinuxWindow(string folder, bool isolated = false) : base("Screen to Bot Check")
     {
         this.folder = folder;
         this.isolated = isolated;
@@ -28,11 +28,11 @@ internal sealed class LinuxWindow : Window
         IconName = "camera-photo";
         var css = new CssProvider();
         css.LoadFromData("""
-            .sct-card { background-color: alpha(@theme_base_color, .45);
+            .stbc-card { background-color: alpha(@theme_base_color, .45);
                         border: 1px solid alpha(@theme_fg_color, .16); border-radius: 11px; padding: 15px; }
-            .sct-title { font-size: 180%; font-weight: bold; }
-            .sct-heading { font-size: 117%; font-weight: bold; }
-            .sct-icon { background-color: @theme_selected_bg_color; color: @theme_selected_fg_color;
+            .stbc-title { font-size: 180%; font-weight: bold; }
+            .stbc-heading { font-size: 117%; font-weight: bold; }
+            .stbc-icon { background-color: @theme_selected_bg_color; color: @theme_selected_fg_color;
                         border-radius: 12px; padding: 11px; }
             """);
         StyleContext.AddProviderForScreen(Screen, css, 600);
@@ -43,10 +43,10 @@ internal sealed class LinuxWindow : Window
         Add(scroll);
 
         var title = new Box(Orientation.Vertical, 2);
-        title.PackStart(Line("Screenshot to Chat", "sct-title"), false, false, 0);
+        title.PackStart(Line("Screen to Bot Check", "stbc-title"), false, false, 0);
         title.PackStart(Line("Check Discord messages for signs of automation"), false, false, 0);
         var icon = Image.NewFromIconName("camera-photo-symbolic", IconSize.LargeToolbar);
-        icon.StyleContext.AddClass("sct-icon");
+        icon.StyleContext.AddClass("stbc-icon");
         page.PackStart(Row(icon, title), false, false, 0);
 
         select.StyleContext.AddClass("suggested-action");
@@ -59,7 +59,7 @@ internal sealed class LinuxWindow : Window
             status.Text = "Preview cleared. Your clipboard is unchanged.";
         };
         preview.Accessible.Name = "Selected screenshot";
-        page.PackStart(Card(Line("Discord message area", "sct-heading"),
+        page.PackStart(Card(Line("Discord message area", "stbc-heading"),
             Line("Put Discord behind this window. Select only the messages you want to share, or open a cropped PNG."),
             Row(select, file, clear), preview), false, false, 0);
 
@@ -68,7 +68,7 @@ internal sealed class LinuxWindow : Window
         prompt.Accessible.Name = "Your prompt";
         var edit = new ScrolledWindow { HeightRequest = 125, ShadowType = ShadowType.In };
         edit.Add(prompt);
-        page.PackStart(Card(Row(Line("Your prompt", "sct-heading"), reset), edit), false, false, 0);
+        page.PackStart(Card(Row(Line("Your prompt", "stbc-heading"), reset), edit), false, false, 0);
 
         open.Clicked += (_, _) =>
         {
@@ -92,7 +92,7 @@ internal sealed class LinuxWindow : Window
             Clipboard.Get(Gdk.Atom.Intern("CLIPBOARD", false)).Text = prompt.Buffer.Text.Trim();
             status.Text = "Prompt copied. Paste it with the image, review both, then send in ChatGPT.";
         };
-        page.PackStart(Card(Line("ChatGPT in your default browser", "sct-heading"),
+        page.PackStart(Card(Line("ChatGPT in your default browser", "stbc-heading"),
             Line("Start a new chat. Copy and paste the image first, then the prompt. Review and send them yourself."),
             Row(open, copyImage, copyPrompt)), false, false, 0);
         page.PackStart(status, false, false, 0);
@@ -136,7 +136,7 @@ internal sealed class LinuxWindow : Window
     private static Box Card(params Widget[] items)
     {
         var card = new Box(Orientation.Vertical, 9);
-        card.StyleContext.AddClass("sct-card");
+        card.StyleContext.AddClass("stbc-card");
         foreach (Widget item in items) card.PackStart(item, false, false, 0);
         return card;
     }
@@ -273,7 +273,7 @@ internal sealed class LinuxWindow : Window
     private void FinishClick(double x, double y, bool eligible)
     {
         if (!corner.Release(x, y, eligible) || busy || license != null) return;
-        license = new Dialog("Screenshot to Chat — License", this, DialogFlags.Modal | DialogFlags.DestroyWithParent,
+        license = new Dialog("Screen to Bot Check — License", this, DialogFlags.Modal | DialogFlags.DestroyWithParent,
             "Close", ResponseType.Close);
         license.SetDefaultSize(620, 520);
         var text = Editor();
@@ -290,7 +290,7 @@ internal sealed class LinuxWindow : Window
 
     internal void SmokeTest()
     {
-        if (!isolated || prompt.Buffer.Text != Preferences.DefaultPrompt || copyImage.Sensitive || clear.Sensitive)
+        if (!isolated || Title != "Screen to Bot Check" || prompt.Buffer.Text != Preferences.DefaultPrompt || copyImage.Sensitive || clear.Sensitive)
             throw new InvalidDataException();
         prompt.Buffer.Text = "Fictional sample prompt";
         if (Preferences.Load(folder).Prompt != prompt.Buffer.Text) throw new InvalidDataException();

@@ -2,7 +2,7 @@ using System.IO;
 using System.Text.Json;
 using Microsoft.Web.WebView2.Wpf;
 
-namespace ScreenshotToChat;
+namespace ScreenToBotCheck;
 
 internal static class Handoff
 {
@@ -12,7 +12,7 @@ internal static class Handoff
 
     private static string ReadComposer()
     {
-        using var stream = typeof(Handoff).Assembly.GetManifestResourceStream("ScreenshotToChat.Composer.js")!;
+        using var stream = typeof(Handoff).Assembly.GetManifestResourceStream("ScreenToBotCheck.Composer.js")!;
         using var reader = new StreamReader(stream);
         return reader.ReadToEnd();
     }
