@@ -48,7 +48,7 @@ def capture(timeout_ms=90_000):
     if not owner or not version or version.get_type_string() != "u" or version.unpack() < 2:
         return 1
 
-    token = "stbc_" + secrets.token_hex(16)
+    token = "stp_" + secrets.token_hex(16)
     options = {"handle_token": GLib.Variant("s", token), "interactive": GLib.Variant("b", True)}
     if version.unpack() >= 3:
         targets = portal.get_cached_property("AvailableTargets")

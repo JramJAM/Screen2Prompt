@@ -10,6 +10,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../Core/*.cs" />
-    <ProjectReference Include="../../src/linux/ScreenToBotCheck.Linux.csproj" />
+    <ProjectReference Include="../../src/linux/ScreenToPrompt.Linux.csproj" />
   </ItemGroup>
 </Project>

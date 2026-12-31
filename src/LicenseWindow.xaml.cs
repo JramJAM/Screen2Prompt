@@ -1,6 +1,6 @@
 using System.Windows;
 
-namespace ScreenToBotCheck;
+namespace ScreenToPrompt;
 
 public partial class LicenseWindow : Window
 {

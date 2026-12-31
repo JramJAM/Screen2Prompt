@@ -4,7 +4,7 @@ using System;
 using System.Windows;
 using System.Windows.Input;
 
-namespace ScreenToBotCheck;
+namespace ScreenToPrompt;
 
 public partial class MainWindow
 {

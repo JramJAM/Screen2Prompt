@@ -5,7 +5,7 @@ $PSNativeCommandUseErrorActionPreference = $true
 Push-Location (Join-Path $PSScriptRoot '..')
 try {
     dotnet restore tests/Tests.csproj --locked-mode -p:NuGetAudit=true -p:NuGetAuditMode=all -p:TreatWarningsAsErrors=true
-    foreach ($project in @('src/ScreenToBotCheck.csproj', 'tests/Tests.csproj')) {
+    foreach ($project in @('src/ScreenToPrompt.csproj', 'tests/Tests.csproj')) {
         dotnet format $project --verify-no-changes --no-restore
     }
     dotnet build tests/Tests.csproj -c Release --no-restore -warnaserror

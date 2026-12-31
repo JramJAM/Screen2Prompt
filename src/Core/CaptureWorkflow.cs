@@ -1,7 +1,7 @@
 using System.Buffers.Binary;
 using System.IO;
 
-namespace ScreenToBotCheck;
+namespace ScreenToPrompt;
 
 // Store physical pixels. A saved crop never scales to a different window size.
 internal sealed record CaptureRegion(int X, int Y, int Width, int Height, int ClientWidth, int ClientHeight);

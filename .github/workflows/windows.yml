@@ -44,7 +44,7 @@ jobs:
         run: ./scripts/verify.ps1
       - name: Record development build without storing artifacts
         run: |
-          $file = Get-Item -LiteralPath 'dist/packages/Screen to Bot Check-Windows-dev.zip'
+          $file = Get-Item -LiteralPath 'dist/packages/Screen to Prompt-Windows-dev.zip'
           $hash = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash
           "Verified $($file.Name) ($($file.Length) bytes) at $env:GITHUB_SHA. SHA-256 $hash" >> $env:GITHUB_STEP_SUMMARY
 
@@ -67,7 +67,7 @@ jobs:
         run: bash scripts/verify-linux.sh
       - name: Record development build without storing artifacts
         run: |
-          file='dist/packages/Screen to Bot Check-Linux-dev.tar.gz'
+          file='dist/packages/Screen to Prompt-Linux-dev.tar.gz'
           echo "Verified ${file##*/} ($(stat -c %s "$file") bytes) at $GITHUB_SHA." >> "$GITHUB_STEP_SUMMARY"
           sha256sum "$file" >> "$GITHUB_STEP_SUMMARY"
 
@@ -97,10 +97,10 @@ jobs:
       - name: Compile both apps for analysis
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
-          dotnet restore src/ScreenToBotCheck.csproj --locked-mode
-          dotnet build src/ScreenToBotCheck.csproj -c Release --no-restore
-          dotnet restore src/linux/ScreenToBotCheck.Linux.csproj --locked-mode
-          dotnet build src/linux/ScreenToBotCheck.Linux.csproj -c Release --no-restore
+          dotnet restore src/ScreenToPrompt.csproj --locked-mode
+          dotnet build src/ScreenToPrompt.csproj -c Release --no-restore
+          dotnet restore src/linux/ScreenToPrompt.Linux.csproj --locked-mode
+          dotnet build src/linux/ScreenToPrompt.Linux.csproj -c Release --no-restore
       - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           upload: never
@@ -125,7 +125,7 @@ jobs:
     needs: [verify, linux, security]
     if: &release-condition >-
       github.event.repository.visibility == 'public' &&
-      github.repository == 'JramJAM/Screen-to-Bot-Check' &&
+      github.repository == 'JramJAM/Screen-to-Prompt' &&
       github.event_name == 'push' && github.ref_type == 'tag' &&
       github.event.created && !github.event.deleted && !github.event.forced
     runs-on: ubuntu-24.04
@@ -192,7 +192,7 @@ jobs:
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           $tag = $env:GITHUB_REF_NAME
-          $file = if ($IsWindows) { "Screen to Bot Check-Windows-$tag.zip" } else { "Screen to Bot Check-Linux-$tag.tar.gz" }
+          $file = if ($IsWindows) { "Screen to Prompt-Windows-$tag.zip" } else { "Screen to Prompt-Linux-$tag.tar.gz" }
           $path = "dist/packages/$file"
           $hash = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant()
           $release = gh release view $tag --json databaseId,isDraft,tagName,targetCommitish | ConvertFrom-Json
@@ -249,7 +249,7 @@ jobs:
               (.assets | length) == 2 and all(.assets[]; .state == "uploaded")' release.json
             for os in Windows Linux; do
               if [[ "$os" == Windows ]]; then ext=zip; hash="$WINDOWS_SHA"; else ext=tar.gz; hash="$LINUX_SHA"; fi
-              label="Screen to Bot Check-$os-$tag.$ext"
+              label="Screen to Prompt-$os-$tag.$ext"
               asset=$(jq -er --arg label "$label" '.assets[] | select(.label == $label)' release.json)
               if [[ "$1" == true ]]; then
                 gh api "$repo/releases/assets/$(jq -er .id <<< "$asset")" -H 'Accept: application/octet-stream' > package

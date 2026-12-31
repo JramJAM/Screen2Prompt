@@ -7,7 +7,7 @@
         "resolved": "1.0.4443.33",
         "contentHash": "LKfPP6uGcOK+Rq3FHw/fqtqcPvjT2/0xEQWf3TBwtSgK7mNoKxw72Lc9S+qcCzxMSoDcbkNemuMKpKhr1ZTUsA=="
       },
-      "screentobotcheck": {
+      "screentoprompt": {
         "type": "Project",
         "dependencies": {
           "Microsoft.Web.WebView2": "[1.0.4443.33, )"

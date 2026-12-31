@@ -8,7 +8,7 @@ $PSNativeCommandUseErrorActionPreference = $true
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 Push-Location $root
 try {
-    $name = 'Screen to Bot Check'
+    $name = 'Screen to Prompt'
     $stage = Join-Path $root "build/stage-$([guid]::NewGuid())"
     $bundle = Join-Path $stage $name
     $publish = Join-Path $root 'build/publish'
@@ -17,7 +17,7 @@ try {
     $zip = Join-Path $packages "$name-Windows-$Label.zip"
     $out = Join-Path $windows $name
     $null = New-Item -ItemType Directory -Force -Path "$bundle/app","$bundle/docs/screenshots",$packages
-    dotnet publish src/ScreenToBotCheck.csproj -c Release --no-restore -o $publish -warnaserror
+    dotnet publish src/ScreenToPrompt.csproj -c Release --no-restore -o $publish -warnaserror
     $assets = Get-Content src/obj/project.assets.json -Raw | ConvertFrom-Json -AsHashtable
     $runtime = $assets.project.frameworks.Values.downloadDependencies |
         Where-Object name -eq Microsoft.NETCore.App.Runtime.win-x64
@@ -29,7 +29,7 @@ try {
 
     # Explicit manifest. No settings, profile, diagnostic files or unreviewed images.
     $files = [ordered]@{
-        "$name.exe" = "$publish/ScreenToBotCheck.exe"
+        "$name.exe" = "$publish/ScreenToPrompt.exe"
         'LICENSE' = 'LICENSE'
         'README.md' = 'README.md'
         'docs/screenshots/setup.png' = 'docs/screenshots/setup.png'
@@ -46,7 +46,7 @@ try {
     }
     $archive = Join-Path $stage 'bundle.zip'
     [IO.Compression.ZipFile]::CreateFromDirectory($bundle, $archive, 'Fastest', $true)
-    $temp = [IO.Directory]::CreateTempSubdirectory('ScreenToBotCheck-check-')
+    $temp = [IO.Directory]::CreateTempSubdirectory('ScreenToPrompt-check-')
     try {
         [IO.Compression.ZipFile]::ExtractToDirectory($archive, $temp.FullName)
         $test = Join-Path $temp.FullName $name
@@ -66,7 +66,7 @@ try {
         } finally { Pop-Location }
     } finally {
         if ($temp.Parent.FullName -eq (Get-Item ([IO.Path]::GetTempPath())).FullName.TrimEnd('\') -and
-            $temp.Name.StartsWith('ScreenToBotCheck-check-')) { $temp.Delete($true) }
+            $temp.Name.StartsWith('ScreenToPrompt-check-')) { $temp.Delete($true) }
     }
     foreach ($key in $files.Keys) {
         $target = Join-Path $out $key

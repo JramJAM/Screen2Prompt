@@ -1,6 +1,6 @@
-using ScreenToBotCheck;
+using ScreenToPrompt;
 
-var folder = Directory.CreateTempSubdirectory("screen-to-bot-check-");
+var folder = Directory.CreateTempSubdirectory("screen-to-prompt-");
 try
 {
     if (!LinuxDesktop.Init()) throw new InvalidOperationException("No GTK display.");

@@ -1,4 +1,4 @@
-namespace ScreenToBotCheck;
+namespace ScreenToPrompt;
 
 internal static class DesktopChat
 {

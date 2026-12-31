@@ -1,6 +1,6 @@
 using Gtk;
 
-namespace ScreenToBotCheck;
+namespace ScreenToPrompt;
 
 // The portal's interactive option is a hint. Require an explicit local selection
 // even when the desktop has already shown its own area picker.

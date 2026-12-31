@@ -1,6 +1,6 @@
 using System.Diagnostics;
 
-namespace ScreenToBotCheck;
+namespace ScreenToPrompt;
 
 // Bind the handoff to one new document. Neither the prompt nor the image goes into the URL.
 internal static class BrowserHandoff
@@ -8,7 +8,7 @@ internal static class BrowserHandoff
     internal const string Home = "https://chatgpt.com/";
     internal const string Manual = "Automatic handoff stopped. Check the browser draft before using Copy image and Copy prompt.";
     internal const string Sent = "Send clicked once. Check your browser for the response.";
-    private const string FreshPrefix = Home + "#stbc-";
+    private const string FreshPrefix = Home + "#stp-";
     internal static string FreshUrl() => FreshPrefix + Guid.NewGuid().ToString("N");
 
     private static bool IsFreshUrl(string url) =>

@@ -5,7 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media.Imaging;
 
-namespace ScreenToBotCheck;
+namespace ScreenToPrompt;
 
 public partial class MainWindow : Window
 {

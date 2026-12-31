@@ -1,7 +1,7 @@
 using System.IO;
 using System.Text.Json;
 
-namespace ScreenToBotCheck;
+namespace ScreenToPrompt;
 
 internal static class BrowserTests
 {
@@ -45,7 +45,7 @@ internal static class BrowserTests
     internal static async Task Run(string folder)
     {
         string root = Path.Combine(folder, "upgrade");
-        string current = Path.Combine(root, "ScreenToBotCheck");
+        string current = Path.Combine(root, "ScreenToPrompt");
         string previous = Path.Combine(root, "ScreenshotToChat");
         Require(Preferences.DataFolder(root) == current, "New installs use the renamed folder");
         var saved = new Preferences(Prompt, new CaptureRegion(1, 2, 300, 150, 800, 600), Destination.BuiltIn);
@@ -56,6 +56,11 @@ internal static class BrowserTests
         string upgrade = Preferences.DataFolder(root);
         Require(upgrade == previous && Preferences.Load(upgrade) == saved &&
             File.Exists(Path.Combine(upgrade, "Browser", "fictional.txt")), "Preserve existing settings and browser profile");
+        string lastVersion = Path.Combine(root, "ScreenToBotCheck");
+        saved.Save(lastVersion);
+        Directory.Move(profile, Path.Combine(lastVersion, "Browser"));
+        Require(Preferences.DataFolder(root) == lastVersion && Preferences.Load(lastVersion) == saved &&
+            File.Exists(Path.Combine(lastVersion, "Browser", "fictional.txt")), "Prefer the most recent legacy profile");
         Directory.CreateDirectory(current);
         Require(Preferences.DataFolder(root) == current && Preferences.Load(previous) == saved,
             "Keep existing folders separate");

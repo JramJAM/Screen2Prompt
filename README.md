@@ -1,8 +1,8 @@
-# Screen to Bot Check
+# Screen to Prompt
 
 ## Overview
 
-Screen to Bot Check helps you ask ChatGPT about possible signs of automation in Discord messages. Select the picture and customize the question on Windows or Linux. Both versions can open your usual browser. Windows also offers a separate built-in browser and a supported ChatGPT desktop app.
+Screen to Prompt helps you ask ChatGPT about possible signs of automation in Discord messages. Select the picture and customize the question on Windows or Linux. Both versions can open your usual browser. Windows also offers a separate built-in browser and a supported ChatGPT desktop app.
 
 The default question asks about the latest visible sender, evidence on both sides, possible human explanations, and uncertainty. A screenshot cannot prove who wrote a message. Treat the answer as a second opinion.
 
@@ -10,21 +10,21 @@ The default question asks about the latest visible sender, evidence on both side
 
 ### Windows
 
-1. Open **Screen to Bot Check.exe**. Leave **Open ChatGPT in** set to **System browser (default)** to use your usual browser session. Click **Open ChatGPT** to check your sign-in. No API key is needed.
+1. Open **Screen to Prompt.exe**. Leave **Open ChatGPT in** set to **System browser (default)** to use your usual browser session. Click **Open ChatGPT** to check your sign-in. No API key is needed.
 2. Bring the Discord desktop app to the front. Press **Ctrl + Alt + R** and drag a rectangle around the messages. Press **Esc** to cancel. You can also click **Choose area** and switch to Discord within three seconds.
 3. Review the sample. Choosing an area sends nothing. Exclude names, avatars, unrelated conversations, and anything else you do not want to share.
-4. Read or edit **Your prompt**. Keep Screen to Bot Check running while using the shortcuts.
+4. Read or edit **Your prompt**. Keep Screen to Prompt running while using the shortcuts.
 
-![Screen to Bot Check in dark mode with System browser selected, the message area controls, editable question, and clipboard notice](docs/screenshots/setup.png)
+![Screen to Prompt in dark mode with System browser selected, the message area controls, editable question, and clipboard notice](docs/screenshots/setup.png)
 
 ### Linux
 
-1. Run **Screen to Bot Check**. Open Discord and make sure no unrelated content covers the messages.
+1. Run **Screen to Prompt**. Open Discord and make sure no unrelated content covers the messages.
 2. Click **Select area** if available and drag around the messages. On Wayland you can also use **Desktop picker…**. Read its privacy notice first, then choose an area if your desktop offers one. Drag around just the messages in **Crop messages** and click **Use crop**. You can also open an existing cropped screenshot with **Open PNG…**.
 3. Review the preview and edit the question. Click **Open ChatGPT** and check that you have a new, empty chat in your normal browser.
 4. Use **Copy image** and paste into ChatGPT. Use **Copy prompt** and paste again. Check both items, then send. Keep the app open until you have pasted both.
 
-![Screen to Bot Check on Linux in dark mode with the capture, question, and manual copy controls](docs/screenshots/linux-setup.png)
+![Screen to Prompt on Linux in dark mode with the capture, question, and manual copy controls](docs/screenshots/linux-setup.png)
 
 ## How to Use
 
@@ -61,7 +61,7 @@ Edit **Your prompt**. For example, “Do the repeated reminders about the Moon O
 
 ### Finish manually
 
-Check whether anything has already been sent or entered. In an empty chat, select **Copy image**, paste with **Ctrl + V**, then select **Copy prompt** and paste again. Review the picture and question before sending. If one item is already present, copy only the missing item. **Clear preview** removes the picture from Screen to Bot Check.
+Check whether anything has already been sent or entered. In an empty chat, select **Copy image**, paste with **Ctrl + V**, then select **Copy prompt** and paste again. Review the picture and question before sending. If one item is already present, copy only the missing item. **Clear preview** removes the picture from Screen to Prompt.
 
 ### Privacy
 
@@ -69,7 +69,7 @@ Only share messages you are allowed to send. Uploading can start before Send is 
 
 On Windows, automatic image paste replaces the clipboard. The app asks Windows to exclude that paste from history and cloud sync, then tries to clear it if unchanged. Manual copying can leave content in clipboard history. The app keeps its preview in memory. ChatGPT, your browser, or clipboard managers may retain their own data.
 
-Linux settings are in `~/.config/ScreenToBotCheck` or your chosen XDG configuration directory. Windows settings are under `%LOCALAPPDATA%\ScreenToBotCheck`. Upgrades keep using the existing `ScreenshotToChat` folder so saved prompts, capture areas, destinations, and browser sign-ins stay in place. The optional built-in browser keeps a separate profile there. Closing the main window closes built-in chats. External browser and desktop windows stay open.
+Linux settings are in `~/.config/ScreenToPrompt` or your chosen XDG configuration directory. Windows settings are under `%LOCALAPPDATA%\ScreenToPrompt`. If the new folder does not exist, upgrades reuse `ScreenToBotCheck` or, on older installations, `ScreenshotToChat` so saved prompts, capture areas, destinations, and browser sign-ins stay in place. The optional built-in browser keeps a separate profile there. Closing the main window closes built-in chats. External browser and desktop windows stay open.
 
 ## System Requirements
 
@@ -90,8 +90,8 @@ Linux settings are in `~/.config/ScreenToBotCheck` or your chosen XDG configurat
 
 These are development builds. There is no published release yet. Both packages include their own .NET runtime. If you are upgrading, point your existing shortcuts at the renamed launcher. Keep **app** and **docs** beside the launcher.
 
-- **Windows** — Extract the entire Windows ZIP. Open **Screen to Bot Check.exe**.
-- **Linux** — Extract the Linux **.tar.gz** archive into a writable folder on your computer. Open the extracted **Screen to Bot Check** folder and run **Screen to Bot Check**. If your file manager opens it as text, open a terminal in that folder and run `./"Screen to Bot Check"`.
+- **Windows** — Extract the entire Windows ZIP. Open **Screen to Prompt.exe**.
+- **Linux** — Extract the Linux **.tar.gz** archive into a writable folder on your computer. Open the extracted **Screen to Prompt** folder and run **Screen to Prompt**. If your file manager opens it as text, open a terminal in that folder and run `./"Screen to Prompt"`.
 
 ## Troubleshooting
 
@@ -103,4 +103,4 @@ These are development builds. There is no published release yet. Both packages i
 - **ChatGPT desktop is missing on Windows.** Use System browser if Windows cannot identify a supported ChatGPT app.
 - **The built-in window fails to open.** Use your system browser or repair the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
 
-[Screen to Bot Check](https://github.com/JramJAM/Screen-to-Bot-Check) is licensed under [MIT + Commons Clause](LICENSE). Copyright 2026 JramJAM.
+[Screen to Prompt](https://github.com/JramJAM/Screen-to-Prompt) is licensed under [MIT + Commons Clause](LICENSE). Copyright 2026 JramJAM.

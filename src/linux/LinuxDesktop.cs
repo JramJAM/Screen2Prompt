@@ -1,4 +1,4 @@
-namespace ScreenToBotCheck;
+namespace ScreenToPrompt;
 
 internal static class LinuxDesktop
 {
@@ -14,7 +14,7 @@ internal static class LinuxDesktop
         if (WaylandSession && string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("GDK_BACKEND")))
             Gdk.Global.AllowedBackends = "wayland";
         string[] args = [];
-        return Gtk.Application.InitCheck("screen-to-bot-check", ref args);
+        return Gtk.Application.InitCheck("screen-to-prompt", ref args);
     }
 
     private static bool IsDisplay(string name)
@@ -29,7 +29,7 @@ internal static class LinuxDesktop
 
     internal static void CheckDisplay()
     {
-        string? expected = Environment.GetEnvironmentVariable("STBC_EXPECT_BACKEND");
+        string? expected = Environment.GetEnvironmentVariable("STP_EXPECT_BACKEND");
         if (expected == null) return;
         bool matches = expected switch
         {

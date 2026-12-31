@@ -7,7 +7,7 @@ run_display() (
     shift
     echo "Testing $1 on native $backend"
     unset DISPLAY XAUTHORITY WAYLAND_DISPLAY WAYLAND_SOCKET DBUS_SESSION_BUS_ADDRESS GDK_BACKEND
-    profile=$(mktemp -d /tmp/stbc.XXXXXXXX)
+    profile=$(mktemp -d /tmp/stp.XXXXXXXX)
     weston_pid=
     cleanup() {
         if [[ -n $weston_pid ]]; then
@@ -21,7 +21,7 @@ run_display() (
     export XDG_CONFIG_HOME="$profile/config" XDG_CACHE_HOME="$profile/cache"
     export XDG_DATA_HOME="$profile/data" XDG_STATE_HOME="$profile/state"
     mkdir -m 700 "$TMPDIR" "$XDG_RUNTIME_DIR"
-    export XDG_SESSION_TYPE="$backend" STBC_EXPECT_BACKEND="$backend" NO_AT_BRIDGE=1
+    export XDG_SESSION_TYPE="$backend" STP_EXPECT_BACKEND="$backend" NO_AT_BRIDGE=1
 
     if [[ $backend == x11 ]]; then
         dbus-run-session -- xvfb-run -a timeout 45 "$@"

@@ -3,7 +3,7 @@
 using System;
 using System.IO;
 
-namespace ScreenToBotCheck;
+namespace ScreenToPrompt;
 
 internal static class LicenseDocument
 {

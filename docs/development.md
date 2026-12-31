@@ -10,7 +10,7 @@ Use Windows x64, Git, PowerShell 7.4 or later, and an installed Edge WebView2 Ru
 ./scripts/verify.ps1
 ```
 
-This restores locked dependencies, checks NuGet advisory warnings and formatting, builds with warnings treated as errors, runs synthetic browser and capture tests, and launches the extracted executable in isolated smoke mode. The app is in `dist/windows/Screen to Bot Check`. The ZIP is in `dist/packages`. Use `./scripts/verify.ps1 -StageOnly` to test both under `build/validated` while an older app is open. The manual GitHub workflow checks a fresh build and logs its hash without retaining artifacts.
+This restores locked dependencies, checks NuGet advisory warnings and formatting, builds with warnings treated as errors, runs synthetic browser and capture tests, and launches the extracted executable in isolated smoke mode. The app is in `dist/windows/Screen to Prompt`. The ZIP is in `dist/packages`. Use `./scripts/verify.ps1 -StageOnly` to test both under `build/validated` while an older app is open. The manual GitHub workflow checks a fresh build and logs its hash without retaining artifacts.
 
 ## Linux
 

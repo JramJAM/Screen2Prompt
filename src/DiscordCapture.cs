@@ -9,7 +9,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
-namespace ScreenToBotCheck;
+namespace ScreenToPrompt;
 
 internal static class DiscordCapture
 {

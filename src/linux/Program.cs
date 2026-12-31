@@ -1,6 +1,6 @@
 using Gtk;
 
-namespace ScreenToBotCheck;
+namespace ScreenToPrompt;
 
 internal static class Program
 {
@@ -15,7 +15,7 @@ internal static class Program
         if (args is not ([] or ["--capture"])) return 2;
 
         // GApplication forwards launches to the existing window on desktops with a session bus.
-        using var app = new Application("io.github.JramJAM.ScreenToBotCheck", GLib.ApplicationFlags.None);
+        using var app = new Application("io.github.JramJAM.ScreenToPrompt", GLib.ApplicationFlags.None);
         using var capture = new GLib.SimpleAction("capture", null);
         LinuxWindow? window = null;
         capture.Activated += (_, _) => window?.SelectArea();
@@ -38,13 +38,13 @@ internal static class Program
         };
         if (args is ["--capture"] && app.Register(null) && app.IsRemote)
             app.ActivateAction("capture", null);
-        return ((GLib.Application)app).Run("screen-to-bot-check", []);
+        return ((GLib.Application)app).Run("screen-to-prompt", []);
     }
 
     private static int CheckWindow(bool manual)
     {
         LinuxDesktop.CheckDisplay();
-        string folder = Directory.CreateTempSubdirectory("ScreenToBotCheck-").FullName;
+        string folder = Directory.CreateTempSubdirectory("ScreenToPrompt-").FullName;
         try
         {
             if (manual)
