@@ -7,23 +7,19 @@ internal static class LinuxCapture
 {
     private const string Fallback = "Use Open PNG with a cropped image of the messages.";
 
-    internal static Task<byte[]?> SelectAsync()
-    {
-        // An XWayland display cannot represent the Wayland desktop.
-        if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("WAYLAND_DISPLAY")) ||
-            Environment.GetEnvironmentVariable("XDG_SESSION_TYPE") == "wayland")
-            return SelectWaylandAsync();
+    private const string Slurp = "/usr/bin/slurp", Grim = "/usr/bin/grim";
+    internal static bool HasDirectPicker => File.Exists(Slurp) && File.Exists(Grim);
 
-        return Task.FromResult(SelectX11());
-    }
+    internal static Task<byte[]?> SelectAsync(bool portal) =>
+        portal ? SelectPortalAsync() : LinuxDesktop.UseWaylandPicker ? SelectWaylandAsync() : Task.FromResult(SelectX11());
 
-    private static bool Readable(int width, int height) =>
+    internal static bool Readable(int width, int height) =>
         width >= 32 && height >= 16 && (long)width * height <= 40_000_000;
 
     private static byte[]? SelectX11()
     {
         var display = Gdk.Display.Default;
-        if (!display.SupportsShapes || string.IsNullOrEmpty(Environment.GetEnvironmentVariable("DISPLAY")))
+        if (!LinuxDesktop.NativeX11 || !display.SupportsShapes || string.IsNullOrEmpty(Environment.GetEnvironmentVariable("DISPLAY")))
             throw new InvalidOperationException("Area selection is unavailable. " + Fallback);
 
         var root = display.DefaultScreen.RootWindow;
@@ -100,11 +96,7 @@ internal static class LinuxCapture
 
     private static async Task<byte[]?> SelectWaylandAsync()
     {
-        const string slurp = "/usr/bin/slurp", grim = "/usr/bin/grim";
-        if (!File.Exists(slurp) || !File.Exists(grim))
-            throw new InvalidOperationException("Wayland selection needs slurp and grim on a compatible desktop. " + Fallback);
-
-        using var picker = Process.Start(new ProcessStartInfo(slurp)
+        using var picker = Process.Start(new ProcessStartInfo(Slurp)
         {
             UseShellExecute = false,
             RedirectStandardOutput = true,
@@ -119,14 +111,39 @@ internal static class LinuxCapture
         string reason = (await error).Trim();
         if (picker.ExitCode == 1 && reason is "" or "selection cancelled") return null;
         if (picker.ExitCode != 0 || !ValidGeometry(geometry))
-            throw new InvalidOperationException("Wayland could not select a readable area. " + Fallback);
+            throw new InvalidOperationException("Could not select an area. Try Desktop picker or Open PNG.");
 
-        using var capture = Process.Start(new ProcessStartInfo(grim)
+        return await ReadCaptureAsync(new ProcessStartInfo(Grim)
         {
             UseShellExecute = false,
             RedirectStandardOutput = true,
             ArgumentList = { "-g", geometry, "-" }
-        })!;
+        }, portal: false);
+    }
+
+    private static Task<byte[]?> SelectPortalAsync()
+    {
+        const string python = "/usr/bin/python3";
+        string script = Path.Combine(AppContext.BaseDirectory, "portal.py");
+        if (!File.Exists(python) || !File.Exists(script))
+            throw new InvalidOperationException("Desktop picker needs Python 3 and PyGObject. " + Fallback);
+        return ReadCaptureAsync(new ProcessStartInfo(python)
+        {
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            ArgumentList = { "-I", script }
+        }, portal: true);
+    }
+
+    private static async Task<byte[]?> ReadCaptureAsync(ProcessStartInfo start, bool portal)
+    {
+        using var capture = Process.Start(start)!;
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(150));
+        using var stop = timeout.Token.Register(() =>
+        {
+            try { capture.Kill(); }
+            catch (InvalidOperationException) { }
+        });
         using var image = new MemoryStream();
         var buffer = new byte[81920];
         int count;
@@ -141,8 +158,13 @@ internal static class LinuxCapture
             image.Write(buffer, 0, count);
         }
         await capture.WaitForExitAsync();
+        if (portal && capture.ExitCode == 2) return null;
+        if (portal && capture.ExitCode == 3)
+            throw new InvalidOperationException("The screenshot exceeds 15 MB. " + Fallback);
         if (capture.ExitCode != 0 || image.Length == 0)
-            throw new InvalidOperationException("Wayland could not capture the selected area. " + Fallback);
+            throw new InvalidOperationException(portal
+                ? "Desktop capture was denied or unavailable. Check the screenshot portal and Python 3 with PyGObject. " + Fallback
+                : "Could not capture the selected area. Try Desktop picker or Open PNG.");
         return image.ToArray();
     }
 }

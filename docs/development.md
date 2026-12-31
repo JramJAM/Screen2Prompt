@@ -14,13 +14,15 @@ This restores locked dependencies, checks NuGet advisory warnings and formatting
 
 ## Linux
 
-Use a recent x64 Ubuntu installation or WSL 2 with GTK 3, the .NET 10 SDK, Bash, Python 3, Xvfb, xauth, dbus-run-session, GNU tar, and the standard common licenses. On Ubuntu 24.04 the native test dependencies include `libgtk-3-0t64 xvfb xauth dbus-x11`.
+Use a recent x64 Ubuntu installation or WSL 2 with GTK 3, the .NET 10 SDK, Bash, Python 3 with PyGObject, Weston, Xvfb, xauth, dbus-run-session, GNU tar, and the standard common licenses. On Ubuntu 24.04 the native test dependencies include `libgtk-3-0t64 weston xvfb xauth dbus-x11 python3-gi`.
 
 ```bash
 bash scripts/verify-linux.sh
 ```
 
-The Linux checks run under an isolated X display. The native folder is in `dist/linux` and the executable archive is in `dist/packages`. Run the extracted launcher with `--manual` from `docs/screenshots` under Xvfb to generate `linux-setup.png`. For example, use `env -u WAYLAND_DISPLAY XDG_SESSION_TYPE=x11 GDK_BACKEND=x11 dbus-run-session -- xvfb-run -a "../../dist/linux/Screen to Bot Check/Screen to Bot Check" --manual`.
+The Linux checks run the tests and extracted launcher on private displays. Headless Weston runs without `DISPLAY`. Xvfb runs without Wayland sockets. Both check the actual GTK backend. A private D-Bus service tests the packaged screenshot helper with fictional data, including denial, cancellation and timeout. It does not exercise a live permission prompt. The native folder is in `dist/linux` and the executable archive is in `dist/packages`.
+
+Use an empty temporary directory and an isolated profile for each screenshot. Run the absolute launcher path with `--manual` under Xvfb or a Wayland compositor with `DISPLAY` unset. Review the generated `linux-setup.png` before copying it to `docs/screenshots` as `linux-setup.png` for X11 or `wayland-setup.png` for Wayland. The app renders only its own GTK widget tree.
 
 ## Screenshots and testing
 

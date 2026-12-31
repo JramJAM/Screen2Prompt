@@ -8,6 +8,5 @@ for file in src/linux/ScreenToBotCheck.Linux.csproj "$project"; do
     dotnet format "$file" --no-restore --verify-no-changes
 done
 dotnet build "$project" -c Release --no-restore -warnaserror
-env -u WAYLAND_DISPLAY XDG_SESSION_TYPE=x11 GDK_BACKEND=x11 NO_AT_BRIDGE=1 \
-    dbus-run-session -- xvfb-run -a dotnet run --project "$project" -c Release --no-build --no-restore
+bash scripts/test-linux-displays.sh tests/linux/bin/Release/net10.0/linux-x64/LinuxTests
 bash scripts/package-linux.sh dev

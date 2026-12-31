@@ -34,6 +34,7 @@ try {
         'README.md' = 'README.md'
         'docs/screenshots/setup.png' = 'docs/screenshots/setup.png'
         'docs/screenshots/linux-setup.png' = 'docs/screenshots/linux-setup.png'
+        'docs/screenshots/wayland-setup.png' = 'docs/screenshots/wayland-setup.png'
         'app/WebView2-LICENSE.txt' = "$publish/app/WebView2-LICENSE.txt"
         'app/WebView2-NOTICE.txt' = "$publish/app/WebView2-NOTICE.txt"
         'app/dotnet-LICENSE.txt' = "$core/LICENSE.TXT"

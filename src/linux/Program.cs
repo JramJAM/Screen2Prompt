@@ -6,7 +6,11 @@ internal static class Program
 {
     public static int Main(string[] args)
     {
-        Application.Init();
+        if (!LinuxDesktop.Init())
+        {
+            Console.Error.WriteLine("Could not connect to the display. Run this app from your graphical desktop session.");
+            return 1;
+        }
         if (args is ["--manual"] or ["--smoke"]) return CheckWindow(args[0] == "--manual");
         if (args is not ([] or ["--capture"])) return 2;
 
@@ -39,6 +43,7 @@ internal static class Program
 
     private static int CheckWindow(bool manual)
     {
+        LinuxDesktop.CheckDisplay();
         string folder = Directory.CreateTempSubdirectory("ScreenToBotCheck-").FullName;
         try
         {

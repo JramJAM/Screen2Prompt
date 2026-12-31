@@ -15,6 +15,7 @@ internal sealed class LinuxWindow : Window
     private readonly Button clear = new("Clear preview") { Sensitive = false };
     private readonly Button open = new("Open ChatGPT");
     private readonly Button select = new("Select area");
+    private readonly bool portalDefault = LinuxDesktop.UseWaylandPicker && !LinuxCapture.HasDirectPicker;
     private Gdk.Pixbuf? original;
     private Dialog? license;
     private bool busy;
@@ -24,7 +25,7 @@ internal sealed class LinuxWindow : Window
         this.folder = folder;
         this.isolated = isolated;
         SetDefaultSize(618, 654);
-        SetPosition(WindowPosition.Center);
+        if (LinuxDesktop.NativeX11) SetPosition(WindowPosition.Center);
         IconName = "camera-photo";
         var css = new CssProvider();
         css.LoadFromData("""
@@ -40,7 +41,11 @@ internal sealed class LinuxWindow : Window
         var scroll = new ScrolledWindow { Margin = 20 };
         scroll.SetPolicy(PolicyType.Automatic, PolicyType.Automatic);
         scroll.Add(page);
-        Add(scroll);
+        // Measure the hidden license gesture from the content, excluding GTK's
+        // client-side title bar and resize shadow on Wayland.
+        var content = new EventBox();
+        content.Add(scroll);
+        Add(content);
 
         var title = new Box(Orientation.Vertical, 2);
         title.PackStart(Line("Screen to Bot Check", "stbc-title"), false, false, 0);
@@ -50,7 +55,15 @@ internal sealed class LinuxWindow : Window
         page.PackStart(Row(icon, title), false, false, 0);
 
         select.StyleContext.AddClass("suggested-action");
+        if (portalDefault) select.Label = "Desktop picker…";
         select.Clicked += (_, _) => SelectArea();
+        var controls = Row(select);
+        if (LinuxDesktop.UseWaylandPicker && !portalDefault)
+        {
+            var desktop = new Button("Desktop picker…");
+            desktop.Clicked += (_, _) => StartSelection(portal: true);
+            controls.PackStart(desktop, false, false, 0);
+        }
         var file = new Button("Open PNG…");
         file.Clicked += (_, _) => ChooseFile();
         clear.Clicked += (_, _) =>
@@ -59,9 +72,13 @@ internal sealed class LinuxWindow : Window
             status.Text = "Preview cleared. Your clipboard is unchanged.";
         };
         preview.Accessible.Name = "Selected screenshot";
+        controls.PackStart(file, false, false, 0);
+        controls.PackStart(clear, false, false, 0);
         page.PackStart(Card(Line("Discord message area", "stbc-heading"),
-            Line("Put Discord behind this window. Select only the messages you want to share, or open a cropped PNG."),
-            Row(select, file, clear), preview), false, false, 0);
+            Line(LinuxDesktop.UseWaylandPicker
+                ? "Choose only the messages you want to share. With Desktop picker, crop the result here before copying."
+                : "Put Discord behind this window. Select only the messages you want to share, or open a cropped PNG."),
+            controls, preview), false, false, 0);
 
         var reset = new Button("Restore default");
         reset.Clicked += (_, _) => prompt.Buffer.Text = Preferences.DefaultPrompt;
@@ -75,7 +92,8 @@ internal sealed class LinuxWindow : Window
             if (isolated) return;
             try
             {
-                BrowserHandoff.Open(BrowserHandoff.Home);
+                if (!Gtk.Global.ShowUriOnWindow(this, BrowserHandoff.Home, Gtk.Global.CurrentEventTime))
+                    throw new InvalidOperationException();
                 status.Text = "Check that ChatGPT is showing a new, empty chat before pasting.";
             }
             catch { status.Text = "Open https://chatgpt.com/ in your browser and start a new chat."; }
@@ -106,7 +124,7 @@ internal sealed class LinuxWindow : Window
         copyPrompt.Sensitive = ValidPrompt;
         prompt.Buffer.Changed += (_, _) => SavePrompt();
         Destroyed += (_, _) => original?.Dispose();
-        WatchCorner();
+        WatchCorner(content);
     }
 
     private static TextView Editor() => new()
@@ -166,29 +184,59 @@ internal sealed class LinuxWindow : Window
         Present();
     }
 
-    internal void SelectArea()
+    internal void SelectArea() => StartSelection(portalDefault);
+
+    private void StartSelection(bool portal)
     {
         if (isolated || busy || license != null) return;
         busy = true;
         ClearPreview();
+        if (portal)
+        {
+            ShowAll();
+            var consent = new MessageDialog(this, DialogFlags.Modal | DialogFlags.DestroyWithParent,
+                MessageType.Question, ButtonsType.Cancel, "Use your desktop’s screenshot picker?")
+            {
+                SecondaryText = "Your desktop may capture and save the entire screen. Hide private details first. " +
+                    "Choose an area if offered, then drag around just the messages in this app. Nothing is copied automatically."
+            };
+            consent.AddButton("Continue", ResponseType.Accept);
+            consent.DefaultResponse = ResponseType.Cancel;
+            bool proceed = consent.Run() == (int)ResponseType.Accept;
+            consent.Destroy();
+            if (!proceed)
+            {
+                busy = false;
+                status.Text = "Selection cancelled. No image is ready.";
+                return;
+            }
+        }
         Hide();
         // Let the compositor finish hiding this window before starting the picker.
-        GLib.Timeout.Add(300, () => { _ = PickAsync(); return false; });
+        GLib.Timeout.Add(300, () => { _ = PickAsync(portal); return false; });
     }
 
-    private async Task PickAsync()
+    private async Task PickAsync(bool portal)
     {
         byte[]? bytes = null;
         string message = "Selection cancelled. No image is ready.";
-        try { bytes = await CaptureWorkflow.SelectAsync(LinuxCapture.SelectAsync); }
+        try { bytes = await CaptureWorkflow.SelectAsync(() => LinuxCapture.SelectAsync(portal)); }
         catch (InvalidOperationException ex) { message = ex.Message; }
         catch { message = "Selection failed. Try Open PNG with a cropped screenshot."; }
         Application.Invoke((_, _) =>
         {
-            busy = false;
-            if (bytes == null) status.Text = message;
-            else ShowPreview(bytes);
-            ShowWhenReady();
+            try
+            {
+                if (portal && bytes != null)
+                {
+                    ShowAll();
+                    bytes = CropDialog.Run(this, bytes);
+                }
+                if (bytes == null) status.Text = message;
+                else ShowPreview(bytes);
+            }
+            catch { status.Text = "Could not crop the screenshot. Try Open PNG with a smaller image."; }
+            finally { busy = false; ShowWhenReady(); }
         });
     }
 
@@ -197,8 +245,9 @@ internal sealed class LinuxWindow : Window
         if (isolated || busy) return;
         busy = true;
         ClearPreview();
-        var chooser = new FileChooserDialog("Open a cropped screenshot", this, FileChooserAction.Open,
-            "Cancel", ResponseType.Cancel, "Open", ResponseType.Accept);
+        var chooser = new FileChooserNative("Open a cropped screenshot", this, FileChooserAction.Open,
+            "Open", "Cancel")
+        { Modal = true };
         var filter = new FileFilter { Name = "PNG screenshots" };
         filter.AddMimeType("image/png");
         chooser.AddFilter(filter);
@@ -244,28 +293,28 @@ internal sealed class LinuxWindow : Window
     private static bool ShiftOnly(Gdk.ModifierType state) =>
         (state & ~(Gdk.ModifierType.Button1Mask | Gdk.ModifierType.LockMask | Gdk.ModifierType.Mod2Mask)) == Gdk.ModifierType.ShiftMask;
 
-    private void WatchCorner()
+    private void WatchCorner(EventBox content)
     {
-        AddEvents((int)(Gdk.EventMask.ButtonPressMask | Gdk.EventMask.ButtonReleaseMask | Gdk.EventMask.PointerMotionMask));
-        ButtonPressEvent += (_, e) =>
+        content.AddEvents((int)(Gdk.EventMask.ButtonPressMask | Gdk.EventMask.ButtonReleaseMask | Gdk.EventMask.PointerMotionMask));
+        content.ButtonPressEvent += (_, e) =>
         {
             var ev = e.Event;
-            if (corner.Press(ev.X, ev.Y, ev.Window == Window && ev.Button == 1 && ShiftOnly(ev.State)))
+            if (corner.Press(ev.X, ev.Y, ev.Window == content.Window && ev.Button == 1 && ShiftOnly(ev.State)))
                 e.RetVal = true;
         };
-        MotionNotifyEvent += (_, e) =>
+        content.MotionNotifyEvent += (_, e) =>
         {
-            if (corner.Pending) corner.Move(e.Event.X, e.Event.Y, e.Event.Window == Window && ShiftOnly(e.Event.State));
+            if (corner.Pending) corner.Move(e.Event.X, e.Event.Y, e.Event.Window == content.Window && ShiftOnly(e.Event.State));
         };
-        ButtonReleaseEvent += (_, e) =>
+        content.ButtonReleaseEvent += (_, e) =>
         {
             var ev = e.Event;
             if (!corner.Pending) return;
             e.RetVal = true;
-            FinishClick(ev.X, ev.Y, ev.Window == Window && ev.Button == 1 && ShiftOnly(ev.State));
+            FinishClick(ev.X, ev.Y, ev.Window == content.Window && ev.Button == 1 && ShiftOnly(ev.State));
         };
         FocusOutEvent += (_, _) => corner.Cancel();
-        LeaveNotifyEvent += (_, _) => corner.Cancel();
+        content.LeaveNotifyEvent += (_, _) => corner.Cancel();
         KeyReleaseEvent += (_, _) => corner.Cancel();
         ScrollEvent += (_, _) => corner.Cancel();
     }
@@ -298,7 +347,22 @@ internal sealed class LinuxWindow : Window
         if (copyPrompt.Sensitive || Preferences.Load(folder).Prompt != "Fictional sample prompt") throw new InvalidDataException();
         using var sample = new Gdk.Pixbuf(Gdk.Colorspace.Rgb, false, 8, 160, 90);
         sample.Fill(0x3975caff);
-        ShowPreview(sample.SaveToBuffer("png"));
+        var png = sample.SaveToBuffer("png");
+        if (LinuxDesktop.UseWaylandPicker)
+        {
+            bool cancelled = false;
+            GLib.Timeout.Add(250, () =>
+            {
+                var dialog = ListToplevels().OfType<Dialog>().Single(d => d.TransientFor == this && d.Visible);
+                cancelled = !dialog.GetWidgetForResponse((int)ResponseType.Accept).Sensitive;
+                dialog.Respond(ResponseType.Cancel);
+                return false;
+            });
+            if (CropDialog.Run(this, png) != null || !cancelled || copyImage.Sensitive)
+                throw new InvalidDataException("Cancelled crop enabled image copy.");
+            png = CropDialog.Crop(sample, new Gdk.Rectangle(12, 14, 120, 60));
+        }
+        ShowPreview(png);
         if (!copyImage.Sensitive || !preview.Visible) throw new InvalidDataException();
         ClearPreview();
         if (copyImage.Sensitive || preview.Visible || original != null) throw new InvalidDataException();

@@ -20,7 +20,7 @@ The default question asks about the latest visible sender, evidence on both side
 ### Linux
 
 1. Run **Screen to Bot Check**. Open Discord and make sure no unrelated content covers the messages.
-2. Click **Select area** and drag around only the messages you want to share. Alternatively, use your desktop screenshot tool to take a cropped picture, then choose **Open PNG…**.
+2. Click **Select area** if available and drag around the messages. On Wayland you can also use **Desktop picker…**. Read its privacy notice first, then choose an area if your desktop offers one. Drag around just the messages in **Crop messages** and click **Use crop**. You can also open an existing cropped screenshot with **Open PNG…**.
 3. Review the preview and edit the question. Click **Open ChatGPT** and check that you have a new, empty chat in your normal browser.
 4. Use **Copy image** and paste into ChatGPT. Use **Copy prompt** and paste again. Check both items, then send. Keep the app open until you have pasted both.
 
@@ -46,9 +46,14 @@ The rectangle stays in the same place relative to the Discord window. Choose the
 
 ### Capture messages on Linux
 
-Linux asks you to select a fresh area each time. It cannot verify the Discord window or browser composer, so you review and paste the result yourself. Under X11, drag to select the area or press **Esc** to cancel. Under Wayland, direct selection requires a desktop that supports **slurp** and **grim**. If selection is unavailable, use **Open PNG…**. Choose a PNG of up to 15 MB and 40 megapixels.
+Linux asks you to select a fresh area each time. It cannot verify the Discord window or browser composer, so you review and paste the result yourself. Use a PNG of up to 15 MB and 40 megapixels.
 
-For a shortcut, add the full path of the Linux launcher in your desktop’s custom keyboard shortcuts, followed by `--capture`. Put the path in quotes if it contains spaces. The shortcut starts selection. It never sends anything.
+- **Wayland** — **Desktop picker…** asks your desktop for a screenshot. **Hide private information first. Some desktops can capture and save the entire screen.** The app requires you to crop the result before you can copy it. The original file may remain in your desktop’s screenshot folder even if you cancel or clear the preview. If you prefer, use your desktop’s own area tool and **Open PNG…**.
+- **Direct selection** — On X11, or on a compatible Wayland desktop with **slurp** and **grim** installed, click **Select area** and drag. Press **Esc** to cancel. If these tools are installed but incompatible, choose **Desktop picker…** yourself.
+
+![Wayland window with Desktop picker, Open PNG, and the manual copy controls](docs/screenshots/wayland-setup.png)
+
+For a shortcut, add the full path of the Linux launcher in your desktop’s custom keyboard shortcuts, followed by `--capture`. Put the path in quotes if it contains spaces. The shortcut starts direct selection when available. Otherwise on Wayland it opens the desktop picker notice. It never sends anything.
 
 ### Change the question
 
@@ -77,8 +82,8 @@ Linux settings are in `~/.config/ScreenToBotCheck` or your chosen XDG configurat
 
 ### Linux
 
-- An x64 Linux desktop with GTK 3, a default browser, and the desktop’s link opener (usually **xdg-open**).
-- X11 or Wayland. For supported Wayland desktops install **slurp** and **grim** using your distribution’s package manager, or use the PNG option.
+- An x64 Linux desktop with GTK 3 and a default browser registered for web links. The app runs on native X11 or Wayland and does not require XWayland.
+- For **Desktop picker…**, a working desktop screenshot portal with interactive support and Python 3 with PyGObject (`python3-gi` on Ubuntu). Direct Wayland selection uses **slurp** and **grim** on desktops that support them. **Open PNG…** works without either capture method.
 - A Discord window or a cropped screenshot, internet access, and a ChatGPT account that can upload images.
 
 ## Installation
@@ -90,7 +95,7 @@ These are development builds. There is no published release yet. Both packages i
 
 ## Troubleshooting
 
-- **Linux selection is unavailable.** Use the desktop screenshot tool to select just the message area and open the resulting PNG in the app.
+- **Linux selection is unavailable.** Check that your desktop allows screenshots. If the picker is unavailable or you decline permission, use your desktop screenshot tool to select just the message area and open the resulting PNG in the app. The app will not try another capture automatically.
 - **The Windows capture button is disabled.** Choose an area and enter a question.
 - **A Windows shortcut does nothing.** Keep the app open and use the buttons if another program owns a shortcut.
 - **Windows cannot capture Discord.** Restore its main window, uncover the selection, and choose the area again. The app rejects blank captures.

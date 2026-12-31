@@ -3,7 +3,8 @@ using ScreenToBotCheck;
 var folder = Directory.CreateTempSubdirectory("screen-to-bot-check-");
 try
 {
-    Gtk.Application.Init();
+    if (!LinuxDesktop.Init()) throw new InvalidOperationException("No GTK display.");
+    LinuxDesktop.CheckDisplay();
     CornerClickTests.Run();
     await BrowserTests.Run(folder.FullName);
     await WorkflowTests.Run(folder.FullName);

@@ -23,6 +23,7 @@
     <Compile Include="../Core/*.cs" />
     <InternalsVisibleTo Include="LinuxTests" />
     <EmbeddedResource Include="../../LICENSE" LogicalName="LICENSE" />
+    <None Update="portal.py" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../LICENSE" Pack="true" PackagePath="" Link="LICENSE" CopyToOutputDirectory="PreserveNewest" />
     <PackageReference Include="GtkSharp" Version="3.24.24.95" />
   </ItemGroup>

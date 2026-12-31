@@ -10,7 +10,7 @@ bundle="$stage/$name"
 mkdir -p "$bundle/docs/screenshots" dist/linux dist/packages
 dotnet publish src/linux/ScreenToBotCheck.Linux.csproj -c Release --no-restore -warnaserror -o "$bundle/app"
 install -m 644 LICENSE README.md "$bundle/"
-install -m 644 docs/screenshots/{setup,linux-setup}.png "$bundle/docs/screenshots/"
+install -m 644 docs/screenshots/{setup,linux-setup,wayland-setup}.png "$bundle/docs/screenshots/"
 install -m 644 /usr/share/common-licenses/LGPL-2 "$bundle/app/GtkSharp-LICENSE.txt"
 install -m 644 src/linux/NOTICES.txt "$bundle/app/"
 cat > "$bundle/$name" <<'LAUNCHER'
@@ -35,7 +35,7 @@ for path in root.rglob("*"):
     if path.is_symlink():
         raise SystemExit("Unexpected symlink in package")
     if path.is_file() and path.parent == app:
-        if path.name not in ("ScreenToBotCheck", "createdump", "LICENSE", "ScreenToBotCheck.deps.json", "ScreenToBotCheck.runtimeconfig.json") and path.suffix.lower() not in (".dll", ".so", ".txt"):
+        if path.name not in ("ScreenToBotCheck", "createdump", "LICENSE", "portal.py", "ScreenToBotCheck.deps.json", "ScreenToBotCheck.runtimeconfig.json") and path.suffix.lower() not in (".dll", ".so", ".txt"):
             raise SystemExit(f"Unexpected supporting file {path.name}")
 PY
 zip="dist/packages/$name-Linux-$label.tar.gz"
@@ -46,17 +46,21 @@ tar -C "$stage" --owner=0 --group=0 --numeric-owner -czf "$stage/package.tar.gz"
 mkdir "$stage/check"
 tar -xzf "$stage/package.tar.gz" -C "$stage/check"
 diff -qr "$bundle" "$stage/check/$name"
+display_tests="$PWD/scripts/test-linux-displays.sh"
+portal_tests="$PWD/tests/linux/portal_test.py"
 (
     cd "$stage/check/$name"
     test -x "./$name"
     test -x app/ScreenToBotCheck
     cmp LICENSE app/LICENSE
     test -s app/GtkSharp.dll
+    test -s app/portal.py
+    env -u DISPLAY -u WAYLAND_DISPLAY HOME="$stage" /usr/bin/python3 -I "$portal_tests" "$PWD/app/portal.py"
     test -s app/dotnet-LICENSE.TXT
     test -s docs/screenshots/linux-setup.png
+    test -s docs/screenshots/wayland-setup.png
     test -s docs/screenshots/setup.png
-    env -u WAYLAND_DISPLAY XDG_SESSION_TYPE=x11 GDK_BACKEND=x11 NO_AT_BRIDGE=1 \
-        XDG_CONFIG_HOME="$stage/settings" dbus-run-session -- xvfb-run -a timeout 45 "./$name" --smoke
+    bash "$display_tests" "./$name" --smoke
 )
 cp -a "$bundle" dist/linux/
 cp "$stage/package.tar.gz" "$zip"

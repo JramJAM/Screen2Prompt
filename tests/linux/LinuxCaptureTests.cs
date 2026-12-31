@@ -4,6 +4,14 @@ internal static class LinuxCaptureTests
 {
     internal static void Run()
     {
+        if (!LinuxDesktop.PreferWayland("wayland", null, null) ||
+            !LinuxDesktop.PreferWayland(null, "wayland-1", null) ||
+            !LinuxDesktop.PreferWayland(null, null, "9") ||
+            LinuxDesktop.PreferWayland("x11", "stale", null) || LinuxDesktop.PreferWayland(null, null, null))
+            throw new Exception("Unexpected backend preference.");
+        if (LinuxDesktop.NativeX11 == LinuxDesktop.UseWaylandPicker)
+            throw new Exception("Expected one native selection route.");
+
         var forward = LinuxCapture.Box(new(10, 50), 410, 250);
         var reverse = LinuxCapture.Box(new(410, 250), 10, 50);
         if (forward != reverse || forward != new Gdk.Rectangle(10, 50, 400, 200))
@@ -15,5 +23,23 @@ internal static class LinuxCaptureTests
                      "0,0 100x100\n1,1 100x100", "-o screen", "0,0 100x100 --help" })
             if (LinuxCapture.ValidGeometry(invalid))
                 throw new Exception("Invalid area was accepted.");
+
+        var anchor = CropDialog.Pixel(22, 10, 160, 90, .5);
+        var end = CropDialog.Pixel(-10, 80, 160, 90, .5);
+        var box = LinuxCapture.Box(anchor, end.X, end.Y);
+        if (box != new Gdk.Rectangle(0, 20, 44, 70)) throw new Exception("Crop did not match scaled pixels.");
+        using var sample = new Gdk.Pixbuf(Gdk.Colorspace.Rgb, false, 8, 160, 90);
+        sample.Fill(0xff0000ff);
+        using var region = new Gdk.Pixbuf(sample, 0, 20, 44, 70);
+        region.Fill(0x3975caff);
+        using var cropped = new Gdk.Pixbuf(CropDialog.Crop(sample, box));
+        if (cropped.Width != 44 || cropped.Height != 70 || System.Runtime.InteropServices.Marshal.ReadByte(cropped.Pixels) != 0x39)
+            throw new Exception("Unexpected pixels in the cropped PNG.");
+        foreach (var bad in new Gdk.Rectangle[] { default, new(-1, 0, 40, 20), new(0, 75, 40, 20), new(140, 0, 40, 20) })
+        {
+            try { CropDialog.Crop(sample, bad); }
+            catch (InvalidOperationException) { continue; }
+            throw new Exception("Accepted an empty or out-of-bounds crop.");
+        }
     }
 }
