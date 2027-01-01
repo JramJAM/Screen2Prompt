@@ -33,6 +33,10 @@ internal static class Program
                 var settings = new Preferences(Fiction, new(40, 50, 300, 100, 900, 600));
                 settings.Save(folder.FullName);
                 Require(Preferences.Load(folder.FullName) == settings, "Settings round-trip");
+                CheckStartup(folder.FullName, Fiction);
+                var longPrompt = new string('A', 4000);
+                (settings with { Prompt = longPrompt, Target = Destination.BuiltIn }).Save(folder.FullName);
+                CheckStartup(folder.FullName, longPrompt);
                 await browser.EnsureCoreWebView2Async();
                 await TestComposer(browser);
                 Console.WriteLine("Synthetic PNG, capture boundaries, destination, guarded browser handoff, preferences and offline WebView2 checks passed.");
@@ -53,6 +57,33 @@ internal static class Program
             catch (UnauthorizedAccessException) { Thread.Sleep(150); }
         }
         return code;
+    }
+
+    private static void CheckStartup(string folder, string expectedPrompt)
+    {
+        var window = new MainWindow(folder, isolated: true)
+        {
+            WindowStartupLocation = WindowStartupLocation.Manual,
+            Left = -6000,
+            Top = 0,
+            ShowActivated = false,
+            ShowInTaskbar = false
+        };
+        try
+        {
+            window.Show();
+            window.UpdateLayout();
+            var limit = Math.Max(window.MinHeight, Math.Floor(SystemParameters.WorkArea.Height * 0.9));
+            Console.WriteLine($"Saved prompt ({expectedPrompt.Length} chars): {window.ActualWidth} x {window.ActualHeight}, work height {SystemParameters.WorkArea.Height}, scroll {window.Surface.ScrollableHeight}");
+            Require(window.Prompt.Text == expectedPrompt && window.WindowState == WindowState.Normal, "Normal saved launch");
+            Require(window.ActualHeight <= limit + 1 && window.ActualHeight >= window.MinHeight - 1, "Compact startup");
+            Require(window.SizeToContent == SizeToContent.Manual && double.IsPositiveInfinity(window.MaxHeight) &&
+                window.ResizeMode == ResizeMode.CanResize, "Release startup sizing");
+            window.Height = window.MinHeight;
+            window.UpdateLayout();
+            Require(window.Surface.ScrollableHeight > 0, "Small windows retain scrolling");
+        }
+        finally { window.Close(); }
     }
 
     private static void Require(bool condition, string name)

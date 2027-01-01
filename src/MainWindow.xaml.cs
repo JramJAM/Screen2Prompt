@@ -31,6 +31,9 @@ public partial class MainWindow : Window
         this.folder = folder;
         this.isolated = isolated;
         InitializeComponent();
+        // Fit the initial content only. Later previews and edits scroll within the user's window.
+        MaxHeight = Math.Max(MinHeight, Math.Floor(SystemParameters.WorkArea.Height * 0.9));
+        Loaded += FinishStartupSizing;
         WatchCorner();
         var choices = new List<Choice>
         {
@@ -75,6 +78,14 @@ public partial class MainWindow : Window
                 Save();
             }
         };
+    }
+
+    private void FinishStartupSizing(object sender, RoutedEventArgs e)
+    {
+        Loaded -= FinishStartupSizing;
+        Height = ActualHeight;
+        SizeToContent = SizeToContent.Manual;
+        ClearValue(MaxHeightProperty);
     }
 
     private void TargetChanged(object sender, SelectionChangedEventArgs e)
