@@ -11,9 +11,11 @@ using System.Windows.Media.Imaging;
 
 namespace ScreenToPrompt;
 
+internal sealed class InvalidSelectionException(string message) : InvalidOperationException(message);
+
 internal static class DiscordCapture
 {
-    private sealed record Target(nint Window, uint ProcessId, Int32Rect Client);
+    private sealed record Target(nint Window, uint ProcessId, Int32Rect Client, uint Dpi);
 
     internal static CaptureRegion? SelectRegion()
     {
@@ -83,44 +85,68 @@ internal static class DiscordCapture
         canvas.MouseLeftButtonUp += (_, e) =>
         {
             if (start is not { } anchor || !canvas.IsMouseCaptured) return;
-            var box = new Rect(canvas.PointToScreen(anchor), canvas.PointToScreen(e.GetPosition(canvas)));
-            box.Intersect(new Rect(client.X, client.Y, client.Width, client.Height));
+            positioned = TryReadClient(new WindowInteropHelper(overlay).Handle) == client;
+            if (positioned)
+                selected = FromScreenPoints(client, target.Dpi, canvas.PointToScreen(anchor),
+                    canvas.PointToScreen(e.GetPosition(canvas)));
             canvas.ReleaseMouseCapture();
-            selected = new((int)box.X - client.X, (int)box.Y - client.Y,
-                (int)box.Width, (int)box.Height, client.Width, client.Height);
             overlay.Close();
         };
         overlay.ShowDialog();
         if (!positioned)
             throw new InvalidOperationException("Could not align the selection. Move Discord onto one screen and try again.");
         if (selected is null) return null;
-        if (TryReadClient(target.Window) != client)
+        if (TryReadClient(target.Window) != client || GetDpiForWindow(target.Window) != target.Dpi)
             throw new InvalidOperationException("Discord moved during setup. Choose the message area again.");
-        ValidateRegion(selected, client);
+        ValidateRegion(selected, client, target.Dpi);
         CheckVisible(target, selected);
         return selected;
     }
 
+    internal static CaptureRegion FromScreenPoints(Int32Rect client, uint dpi, Point start, Point end)
+    {
+        // PointToScreen already returns device pixels. Round the two edges independently.
+        int X(double x) => (int)Math.Clamp(Math.Round(x - client.X), 0, client.Width);
+        int Y(double y) => (int)Math.Clamp(Math.Round(y - client.Y), 0, client.Height);
+        var box = new Rect(start, end);
+        int left = X(box.Left), top = Y(box.Top);
+        return new(left, top, X(box.Right) - left, Y(box.Bottom) - top, client.Width, client.Height, dpi);
+    }
+
     internal static byte[] Capture(CaptureRegion region)
     {
+        // Match the PerMonitorV2 selection overlay even on a reused thread-pool thread.
+        nint previous = SetThreadDpiAwarenessContext(-4);
+        if (previous == 0) throw new InvalidOperationException("Could not verify display scaling. Nothing was sent.");
+        try { return CapturePhysicalPixels(region); }
+        finally { SetThreadDpiAwarenessContext(previous); }
+    }
+
+    private static byte[] CapturePhysicalPixels(CaptureRegion region)
+    {
         var target = ForegroundDiscord();
-        ValidateRegion(region, target.Client);
+        ValidateRegion(region, target.Client, target.Dpi);
         CheckVisible(target, region);
         var pixels = ReadPixels(target.Window, region);
         if (ForegroundDiscord() != target)
             throw new InvalidOperationException("Discord changed during capture. Keep it in front and try again.");
         CheckVisible(target, region);
+        if (pixels.PixelWidth != region.Width || pixels.PixelHeight != region.Height)
+            throw new InvalidSelectionException("The capture did not match the selected area. Choose the area again.");
         return Encode(pixels);
     }
 
-    internal static void ValidateRegion(CaptureRegion region, Int32Rect client)
+    internal static void ValidateRegion(CaptureRegion region, Int32Rect client, uint dpi)
     {
         if (region.ClientWidth != client.Width || region.ClientHeight != client.Height)
-            throw new InvalidOperationException("Discord changed size. Choose the message area again.");
+            throw new InvalidSelectionException($"The area was selected at {region.ClientWidth} × {region.ClientHeight}. " +
+                $"Discord is now {client.Width} × {client.Height}. Choose the area again.");
+        if (dpi == 0 || region.ClientDpi != dpi)
+            throw new InvalidSelectionException("The area does not match the current display scaling. Choose the area again.");
         if (region.X < 0 || region.Y < 0 || region.Width < 32 || region.Height < 16 ||
             region.X > client.Width - region.Width || region.Y > client.Height - region.Height ||
             (long)client.Width * client.Height > 40_000_000)
-            throw new InvalidOperationException("Choose a readable rectangle of messages inside Discord.");
+            throw new InvalidSelectionException("Choose a readable rectangle of messages inside Discord.");
     }
 
     private static Target ForegroundDiscord()
@@ -141,7 +167,9 @@ internal static class DiscordCapture
         {
             throw error;
         }
-        return new(window, pid, TryReadClient(window) ?? throw error);
+        uint dpi = GetDpiForWindow(window);
+        if (dpi == 0) throw error;
+        return new(window, pid, TryReadClient(window) ?? throw error, dpi);
     }
 
     internal static bool IsDiscordPath(string path)
@@ -238,6 +266,8 @@ internal static class DiscordCapture
     [StructLayout(LayoutKind.Sequential)] private struct NativeRect { public int Left, Top, Right, Bottom; }
     [StructLayout(LayoutKind.Sequential)] private struct MonitorInfo { public int Size; public NativeRect Bounds, Work; public int Flags; }
     private delegate bool EnumProc(nint window, nint data);
+    [DllImport("user32")] private static extern nint SetThreadDpiAwarenessContext(nint context);
+    [DllImport("user32")] private static extern uint GetDpiForWindow(nint window);
     [DllImport("user32")] private static extern nint GetForegroundWindow();
     [DllImport("user32", CharSet = CharSet.Unicode)] private static extern int GetClassName(nint window, StringBuilder name, int max);
     [DllImport("user32")] private static extern uint GetWindowThreadProcessId(nint window, out uint pid);

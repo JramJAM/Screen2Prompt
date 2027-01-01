@@ -46,7 +46,10 @@ public partial class MainWindow : Window
         try
         {
             var saved = Preferences.Load(folder);
-            region = saved.Region;
+            // Older profiles cannot establish which display scale the user previewed.
+            region = saved.Region is { ClientDpi: > 0 } ? saved.Region : null;
+            if (saved.Region != null && region == null)
+                Status.Text = "Choose the area once more to verify the display scale. Your prompt is unchanged.";
             Prompt.Text = saved.Prompt;
             if (choices.Find(c => c.Target == saved.Target) is Choice selected) DestinationPicker.SelectedItem = selected;
             else Status.Text = "ChatGPT desktop is unavailable. The system browser is selected.";
@@ -150,15 +153,15 @@ public partial class MainWindow : Window
         if (closing) return;
         Show();
         if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
-        Activate();
+        if (!isolated) Activate();
     }
 
-    private static async Task<byte[]> ReadRegion(CaptureRegion selection)
+    private static async Task<byte[]> ReadRegion(CaptureRegion selection, Func<CaptureRegion, byte[]> capture)
     {
         try
         {
             return (await CaptureWorkflow.SelectAsync(async () =>
-                await Task.Run(() => DiscordCapture.Capture(selection)).WaitAsync(TimeSpan.FromSeconds(6))))!;
+                await Task.Run(() => capture(selection)).WaitAsync(TimeSpan.FromSeconds(6))))!;
         }
         catch (TimeoutException)
         {
@@ -166,7 +169,18 @@ public partial class MainWindow : Window
         }
     }
 
-    private async Task CaptureAsync(bool choose, bool delay)
+    private Task CaptureAsync(bool choose, bool delay) =>
+        RunCaptureAsync(choose, delay, DiscordCapture.SelectRegion, DiscordCapture.Capture, ChatAsync);
+
+    private void ForgetArea()
+    {
+        region = null;
+        UpdateLabels();
+        Save();
+    }
+
+    internal async Task RunCaptureAsync(bool choose, bool delay, Func<CaptureRegion?> select,
+        Func<CaptureRegion, byte[]> capture, Func<byte[], Task> handoff)
     {
         if (busy || closing) return;
         busy = true;
@@ -174,6 +188,8 @@ public partial class MainWindow : Window
         DiscardPreview();
         try
         {
+            // Never fall back to the previous crop after a failed or canceled replacement.
+            if (choose && region != null) ForgetArea();
             if (!choose && (region == null || string.IsNullOrWhiteSpace(Prompt.Text)))
                 throw new InvalidOperationException("Choose an area and enter a prompt before sending.");
             if (delay)
@@ -184,10 +200,11 @@ public partial class MainWindow : Window
             if (closing) return;
             if (choose)
             {
-                var selection = DiscordCapture.SelectRegion();
-                if (selection == null) { Status.Text = "Selection canceled."; return; }
+                var selection = select();
+                if (selection == null) { Status.Text = "Selection canceled. No area is selected."; return; }
                 await Task.Delay(180);
-                var sample = await ReadRegion(selection);
+                var sample = await ReadRegion(selection, capture);
+                if (closing) return;
                 ShowPreview(sample);
                 region = selection;
                 UpdateLabels();
@@ -196,17 +213,24 @@ public partial class MainWindow : Window
                 return;
             }
 
-            byte[] png = await ReadRegion(region!);
+            byte[] png = await ReadRegion(region!, capture);
+            if (closing) return;
             Save();
             ShowPreview(png);
             Restore();
-            await ChatAsync(png);
+            await handoff(png);
         }
-        catch (InvalidOperationException ex) { Status.Text = ex.Message; Restore(); }
+        catch (InvalidOperationException ex)
+        {
+            if (ex is InvalidSelectionException && region != null) ForgetArea();
+            Status.Text = ex.Message;
+            Restore();
+        }
         catch { Status.Text = "Capture failed. Check Discord and choose an area again."; Restore(); }
         finally
         {
             if (choose) Restore();
+            if (!closing && Preview.Source == null) Status.BringIntoView();
             Controls.IsEnabled = true;
             busy = false;
         }

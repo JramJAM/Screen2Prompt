@@ -29,8 +29,9 @@ internal static class Program
                 await BrowserTests.Run(folder.FullName);
                 await WorkflowTests.Run(folder.FullName);
                 CaptureTests.Run();
+                await CaptureTests.Countdown(folder.FullName);
                 CornerClickTests.Run();
-                var settings = new Preferences(Fiction, new(40, 50, 300, 100, 900, 600));
+                var settings = new Preferences(Fiction, new(40, 50, 300, 100, 900, 600, 120));
                 settings.Save(folder.FullName);
                 Require(Preferences.Load(folder.FullName) == settings, "Settings round-trip");
                 CheckStartup(folder.FullName, Fiction);

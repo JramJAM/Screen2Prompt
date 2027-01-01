@@ -42,6 +42,8 @@ The app remembers your choice. You can change it from **Open ChatGPT in** at any
 
 With Discord in front, check the contents of the rectangle and press **Ctrl + Alt + G**. Alternatively, click the capture button and switch to Discord within three seconds. **Browser modes can send immediately without a confirmation.** Keep the new chat in front until the transfer finishes. Read the response there.
 
+After updating from a version that did not record display scaling, choose the area once more. Starting a new selection clears the old one. If you cancel or the preview fails, **Capture and send** stays disabled until you choose an area and get a new preview.
+
 The rectangle stays in the same place relative to the Discord window. Choose the area again after changing zoom, sidebars, layout, display scaling, or window size. A layout change can put different information inside the rectangle. Keep it visible on one monitor with no other windows covering it.
 
 ### Capture messages on Linux
@@ -96,7 +98,7 @@ These are development builds. There is no published release yet. Both packages i
 ## Troubleshooting
 
 - **Linux selection is unavailable.** Check that your desktop allows screenshots. If the picker is unavailable or you decline permission, use your desktop screenshot tool to select just the message area and open the resulting PNG in the app. The app will not try another capture automatically.
-- **The Windows capture button is disabled.** Choose an area and enter a question.
+- **The Windows capture button is disabled.** Choose an area, check that a new preview appears, and enter a question. If the window size or display scaling no longer matches, select the area again. Nothing is sent when these checks fail.
 - **A Windows shortcut does nothing.** Keep the app open and use the buttons if another program owns a shortcut.
 - **Windows cannot capture Discord.** Restore its main window, uncover the selection, and choose the area again. The app rejects blank captures.
 - **Automatic sending stops.** Check the new tab first. Sign-in screens, restored drafts, redirects, changes to the website, or a change of focus can interrupt the transfer. Use the copy buttons to finish manually and avoid duplicate messages.

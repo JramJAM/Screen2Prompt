@@ -4,7 +4,8 @@ using System.IO;
 namespace ScreenToPrompt;
 
 // Store physical pixels. A saved crop never scales to a different window size.
-internal sealed record CaptureRegion(int X, int Y, int Width, int Height, int ClientWidth, int ClientHeight);
+internal sealed record CaptureRegion(int X, int Y, int Width, int Height, int ClientWidth, int ClientHeight,
+    uint ClientDpi = 0);
 
 internal static class CaptureWorkflow
 {
