@@ -6,6 +6,8 @@ internal sealed class LinuxWindow : Window
 {
     private readonly string folder;
     private readonly bool isolated;
+    private Preferences preferences;
+    internal Appearance Appearance { get; }
     private readonly CornerClick corner = new(Settings.Default.DndDragThreshold, Settings.Default.DndDragThreshold);
     private readonly TextView prompt = Editor();
     private readonly Label status = Line("");
@@ -52,7 +54,21 @@ internal sealed class LinuxWindow : Window
         title.PackStart(Line("Pair a screenshot with a prompt for ChatGPT"), false, false, 0);
         var icon = Image.NewFromIconName("camera-photo-symbolic", IconSize.LargeToolbar);
         icon.StyleContext.AddClass("stp-icon");
-        page.PackStart(Row(icon, title), false, false, 0);
+        status.Text = "Nothing is uploaded automatically. Copying replaces your clipboard.";
+        try { preferences = Preferences.Load(folder); }
+        catch
+        {
+            preferences = new Preferences(Preferences.DefaultPrompt, null);
+            status.Text = "Could not load your saved settings. Using defaults until you edit them.";
+        }
+        Appearance = new Appearance(preferences.Appearance, choice =>
+        {
+            preferences = preferences with { Appearance = choice };
+            try { preferences.Save(folder); }
+            catch { status.Text = "Could not save your appearance preference."; }
+        });
+        title.Hexpand = true;
+        page.PackStart(Row(icon, title, Appearance.Toggle), false, false, 0);
 
         select.StyleContext.AddClass("suggested-action");
         if (portalDefault) select.Label = "Desktop picker…";
@@ -114,13 +130,8 @@ internal sealed class LinuxWindow : Window
             Line("Start a new chat. Copy and paste the image first, then the prompt. Review and send them yourself."),
             Row(open, copyImage, copyPrompt)), false, false, 0);
         page.PackStart(status, false, false, 0);
-        status.Text = "Nothing is uploaded automatically. Copying replaces your clipboard.";
-        try { prompt.Buffer.Text = Preferences.Load(folder).Prompt; }
-        catch
-        {
-            prompt.Buffer.Text = Preferences.DefaultPrompt;
-            status.Text = "Could not load your saved prompt. Using the default until you edit it.";
-        }
+        prompt.Buffer.Text = preferences.Prompt;
+        Destroyed += (_, _) => Appearance.Dispose();
         copyPrompt.Sensitive = ValidPrompt;
         prompt.Buffer.Changed += (_, _) => SavePrompt();
         Destroyed += (_, _) => original?.Dispose();
@@ -171,7 +182,8 @@ internal sealed class LinuxWindow : Window
         }
         try
         {
-            new Preferences(prompt.Buffer.Text, null).Save(folder);
+            preferences = preferences with { Prompt = prompt.Buffer.Text };
+            preferences.Save(folder);
             status.Text = "Prompt saved on this computer.";
         }
         catch { status.Text = "Could not save this prompt. You can still copy it."; }
@@ -345,10 +357,14 @@ internal sealed class LinuxWindow : Window
     {
         if (!isolated || Title != "Screen to Prompt" || prompt.Buffer.Text != Preferences.DefaultPrompt || copyImage.Sensitive || clear.Sensitive)
             throw new InvalidDataException();
+        Appearance.Toggle.Click();
         prompt.Buffer.Text = "Fictional sample prompt";
-        if (Preferences.Load(folder).Prompt != prompt.Buffer.Text) throw new InvalidDataException();
+        var saved = Preferences.Load(folder);
+        if (saved.Prompt != prompt.Buffer.Text || saved.Appearance != Appearance.Choice) throw new InvalidDataException();
         prompt.Buffer.Text = new string('x', 4001);
         if (copyPrompt.Sensitive || Preferences.Load(folder).Prompt != "Fictional sample prompt") throw new InvalidDataException();
+        Appearance.Switch(system: true);
+        if (Preferences.Load(folder).Prompt != "Fictional sample prompt") throw new InvalidDataException();
         using var sample = new Gdk.Pixbuf(Gdk.Colorspace.Rgb, false, 8, 160, 90);
         sample.Fill(0x3975caff);
         var png = sample.SaveToBuffer("png");

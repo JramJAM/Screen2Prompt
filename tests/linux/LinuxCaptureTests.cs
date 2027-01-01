@@ -14,6 +14,30 @@ internal static class LinuxCaptureTests
 
         var window = new LinuxWindow(folder, isolated: true);
         window.ShowWhenReady();
+        var appearance = window.Appearance;
+        bool initial = appearance.Dark;
+        appearance.Toggle.Click();
+        if (appearance.Dark == initial || Preferences.Load(folder).Appearance != (initial ? AppAppearance.Light : AppAppearance.Dark) ||
+            !appearance.Toggle.Accessible.Name.Contains(initial ? "Light" : "Dark"))
+            throw new Exception("Appearance toggle failed to change and save the displayed mode.");
+        appearance.Switch(system: true);
+        if (appearance.Dark != initial || Preferences.Load(folder).Appearance != AppAppearance.System)
+            throw new Exception("System Default was not restored.");
+        var settings = Gtk.Settings.Default;
+        string theme = settings.ThemeName;
+        try
+        {
+            settings.ThemeName = "HighContrastInverse";
+            if (!appearance.Dark || !appearance.Toggle.Accessible.Name.Contains("high contrast"))
+                throw new Exception("Did not follow the desktop high contrast theme.");
+            appearance.Toggle.Click();
+            if (!appearance.Dark || appearance.Choice != AppAppearance.Light)
+                throw new Exception("High contrast must take priority without replacing the saved choice.");
+            settings.ThemeName = "Adwaita";
+            if (appearance.Dark) throw new Exception("The saved light choice must resume after high contrast.");
+            appearance.Switch(system: true);
+        }
+        finally { settings.ThemeName = theme; }
         var loop = new GLib.MainLoop();
         var clock = System.Diagnostics.Stopwatch.StartNew();
         bool hiddenAtSelection = false;

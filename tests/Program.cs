@@ -36,6 +36,60 @@ internal static class Program
             BrowserTarget.EditorText("draft\r\ntext", rich) == "draft\ntext", "Protect existing drafts");
     }
 
+    private static async Task CheckAppearance(string root)
+    {
+        var folder = Path.Combine(root, "appearance");
+        var prefs = new Preferences(Fiction, null, Destination.BuiltIn, AppAppearance.Light);
+        prefs.Save(folder);
+        var window = new MainWindow(folder, isolated: true)
+        {
+            WindowStartupLocation = WindowStartupLocation.Manual,
+            Left = -6000,
+            ShowActivated = false,
+            ShowInTaskbar = false
+        };
+        try
+        {
+            window.Show();
+            var button = window.AppearanceButton;
+            await Task.Yield();
+            Require(button.Focusable && button.IsTabStop &&
+                System.Windows.Automation.AutomationProperties.GetHelpText(button).Contains("Shift+Space"), "Appearance keyboard access");
+#pragma warning disable WPF0001
+            if (!SystemParameters.HighContrast)
+            {
+                Require(Application.Current.ThemeMode == ThemeMode.Light && Equals(button.Content, "\uE706"), "Saved light appearance");
+                button.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+                await Task.Yield();
+                Require(Application.Current.ThemeMode == ThemeMode.Dark && Equals(button.Content, "\uE708") &&
+                    System.Windows.Automation.AutomationProperties.GetName(button).Contains("Dark"), "Dark appearance");
+                window.ChangeAppearance(false);
+                Require(Application.Current.ThemeMode == ThemeMode.Light && Equals(button.Content, "\uE706"), "Return to light");
+            }
+            button.RaiseEvent(new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice,
+                Environment.TickCount, System.Windows.Input.MouseButton.Right)
+            { RoutedEvent = UIElement.PreviewMouseRightButtonDownEvent });
+            await Task.Yield();
+            Require(Application.Current.ThemeMode == ThemeMode.System &&
+                System.Windows.Automation.AutomationProperties.GetName(button).Contains(SystemParameters.HighContrast
+                    ? "Windows contrast theme" : "System Default"), "Follow Windows");
+#pragma warning restore WPF0001
+            if (!SystemParameters.HighContrast)
+            {
+                // Simulate live Fluent resource updates without changing the user's personalization.
+                foreach (var (brush, icon) in new[] { (System.Windows.Media.Brushes.Black, "\uE708"), (System.Windows.Media.Brushes.White, "\uE706") })
+                {
+                    window.Surface.Background = brush;
+                    await window.Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+                    Require(Equals(button.Content, icon), "System brush change left a stale appearance icon");
+                }
+            }
+            Require(window.Prompt.Text == Fiction && window.DestinationPicker.SelectedIndex == 1 &&
+                Preferences.Load(folder) == prefs, "Appearance changed the prompt or isolated settings");
+        }
+        finally { window.Close(); }
+    }
+
     [STAThread]
     private static int Main()
     {
@@ -51,6 +105,7 @@ internal static class Program
             int result = 1;
             try
             {
+                await CheckAppearance(folder.FullName);
                 CheckSystemBrowser();
                 await BrowserTests.Run(folder.FullName);
                 await WorkflowTests.Run(folder.FullName);

@@ -24,7 +24,7 @@ public partial class MainWindow : Window
     }
     private Destination Selected => (DestinationPicker.SelectedItem as Choice)?.Target ?? Destination.Browser;
 
-    internal MainWindow(string folder, bool isolated)
+    internal MainWindow(string folder, bool isolated, bool manual = false)
     {
         this.folder = folder;
         this.isolated = isolated;
@@ -44,6 +44,7 @@ public partial class MainWindow : Window
         try
         {
             var saved = Preferences.Load(folder);
+            appearance = manual ? AppAppearance.Dark : saved.Appearance;
             Prompt.Text = saved.Prompt;
             if (choices.Find(c => c.Target == saved.Target) is Choice selected) DestinationPicker.SelectedItem = selected;
             else Status.Text = "ChatGPT desktop is unavailable. The system browser is selected.";
@@ -54,6 +55,7 @@ public partial class MainWindow : Window
             Prompt.Text = Preferences.DefaultPrompt;
             Status.Text = "Settings could not be read. Check settings.json before saving changes.";
         }
+        WatchAppearance();
         UpdateLabels();
         SourceInitialized += (_, _) =>
         {
@@ -122,7 +124,7 @@ public partial class MainWindow : Window
     private void Save()
     {
         if (isolated || !canSave) return;
-        try { new Preferences(Prompt.Text, null, Selected).Save(folder); }
+        try { new Preferences(Prompt.Text, null, Selected, appearance).Save(folder); }
         catch { Status.Text = "Could not save settings. Check the local app folder."; }
     }
 

@@ -17,9 +17,9 @@ internal static class Program
         using var instance = new Mutex(true, isolated ? null : @"Local\ScreenToPrompt.Main", out bool created);
         if (!created) return 0;
 #pragma warning disable WPF0001 // WPF Fluent resources follow the Windows theme at runtime.
-        var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose, ThemeMode = manual ? ThemeMode.Dark : ThemeMode.System };
+        var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose, ThemeMode = ThemeMode.System };
 #pragma warning restore WPF0001
-        var window = new MainWindow(folder, isolated);
+        var window = new MainWindow(folder, isolated, manual);
         app.MainWindow = window;
         if (isolated)
         {

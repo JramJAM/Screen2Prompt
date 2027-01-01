@@ -59,6 +59,12 @@ Linux asks you to select a fresh area each time. Review and paste the result you
 
 For a shortcut, add the full path of the Linux launcher in your desktop’s custom keyboard shortcuts, followed by `--capture`. Put the path in quotes if it contains spaces. The shortcut starts direct selection when available. Otherwise on Wayland it opens the desktop picker notice. It never sends anything.
 
+### Change the app appearance
+
+The top-right icon shows the current appearance. The sun means light and the moon means dark. Click it to switch. Screen to Prompt remembers your choice on this computer.
+
+**System Default** follows your desktop’s appearance until you choose a mode. To restore it, right-click or Shift-click the icon, or focus it with Tab and press **Shift + Space**. Contrast themes take priority.
+
 ### Change the question
 
 Edit **Your prompt**. For example, “What does this error mean, and how can I fix it?” Select **Restore default** to use the general screenshot prompt. Your question is saved locally on each computer. Windows also saves the destination.

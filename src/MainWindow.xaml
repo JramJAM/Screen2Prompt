@@ -27,6 +27,10 @@
                           Stroke="{DynamicResource {x:Static SystemColors.HighlightTextBrushKey}}" StrokeThickness="1.7"
                           StrokeLineJoin="Round" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
+                <Button x:Name="AppearanceButton" DockPanel.Dock="Right" VerticalAlignment="Center"
+                        Click="ToggleAppearance" PreviewMouseRightButtonDown="ResetAppearance"
+                        FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" Width="32" Height="32"
+                        Margin="8,0,0,0" Padding="0" AutomationProperties.Name="App appearance"/>
                 <StackPanel>
                     <TextBlock Text="Screen to Prompt" FontSize="25" FontWeight="SemiBold"/>
                     <TextBlock Text="Ask ChatGPT about anything on your screen" TextWrapping="Wrap" Opacity=".82"/>

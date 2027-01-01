@@ -50,7 +50,7 @@ internal static class Program
             if (manual)
             {
                 Settings.Default.ThemeName = "Adwaita";
-                Settings.Default.ApplicationPreferDarkTheme = true;
+                new Preferences(Preferences.DefaultPrompt, null, Appearance: AppAppearance.Dark).Save(folder);
             }
             var window = new LinuxWindow(folder, isolated: true);
             window.ShowWhenReady();
