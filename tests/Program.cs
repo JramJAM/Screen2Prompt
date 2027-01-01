@@ -26,17 +26,6 @@ internal static class Program
             Require(BrowserTarget.Identify(Path.Combine(root, "Other", path)) == BrowserTarget.Browser.Unsupported &&
                 BrowserTarget.Identify(Path.GetFileName(path)) == BrowserTarget.Browser.Unsupported, "Untrusted browser location");
         }
-        Require(DesktopSession.ChatMode("Switch mode, current mode: ChatGPT") &&
-            !DesktopSession.ChatMode("Switch mode, current mode: Codex") && !DesktopSession.ChatMode("ChatGPT"),
-            "Never paste into a coding session");
-        Require(DesktopSession.IsShell("app://-/index.html") && !DesktopSession.IsShell("app://-/index.html?initialRoute=overlay") &&
-            !DesktopSession.IsShell("https://chatgpt.com/"), "Desktop shell identity");
-        Require(DesktopSession.FreshTab(["old"], ["old", "new"], "new") &&
-            !DesktopSession.FreshTab(["old"], ["old"], "old") &&
-            !DesktopSession.FreshTab(["old"], ["new"], "new") &&
-            !DesktopSession.FreshTab(["old"], ["old", "new"], "old") &&
-            !DesktopSession.FreshTab(["old"], ["old", "new", "other"], "new") &&
-            !DesktopSession.FreshTab(["old"], ["other", "new"], "new"), "Require one additional active desktop tab");
         const string rich = "ProseMirror ProseMirror-focused";
         Require(BrowserTarget.EditorMatches("", rich) && BrowserTarget.EditorMatches("prompt-textarea", ""),
             "Recognize the chat editor");

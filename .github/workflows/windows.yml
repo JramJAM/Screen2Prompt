@@ -61,7 +61,7 @@ jobs:
         name: Install GTK and isolated Wayland and X11 test displays
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libgtk-3-0t64 weston xvfb xauth dbus-x11 python3-gi gir1.2-atspi-2.0
+          sudo apt-get install -y --no-install-recommends libgtk-3-0t64 weston xvfb xauth dbus-x11 python3-gi
       - &verify-linux
         name: Audit, build, test and smoke-test the Linux package
         run: bash scripts/verify-linux.sh

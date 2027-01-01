@@ -63,8 +63,7 @@ internal static class Program
                         if (window.DestinationPicker.Items.Count == 3)
                         {
                             window.DestinationPicker.SelectedIndex = 2;
-                            if (!window.TargetDescription.Text.Contains("ChatGPT mode", StringComparison.Ordinal) ||
-                                !Equals(window.Send.Content, "Select area and send")) throw new InvalidDataException();
+                            if (!window.TargetDescription.Text.Contains("yourself", StringComparison.Ordinal)) throw new InvalidDataException();
                         }
                         window.DestinationPicker.SelectedIndex = 0;
                         using var script = typeof(Program).Assembly.GetManifestResourceStream("ScreenToPrompt.Composer.js")

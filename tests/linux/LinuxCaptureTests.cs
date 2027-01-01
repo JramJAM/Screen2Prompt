@@ -38,25 +38,6 @@ internal static class LinuxCaptureTests
             appearance.Switch(system: true);
         }
         finally { settings.ThemeName = theme; }
-        // Exercise ownership only on the private Xvfb desktop. Headless Weston has no input seat.
-        if (LinuxDesktop.NativeX11 && Environment.GetEnvironmentVariable("STP_EXPECT_BACKEND") == "x11")
-        {
-            using var pixels = new Gdk.Pixbuf(Gdk.Colorspace.Rgb, false, 8, 50, 25);
-            pixels.Fill(0x1478ceff);
-            byte[] image = pixels.SaveToBuffer("png");
-            var transfer = new TransferClipboard(window);
-            var clipboard = Gtk.Clipboard.Get(Gdk.Atom.Intern("CLIPBOARD", false));
-            if (!transfer.Set("UTF8_STRING", "Fictional"u8.ToArray()) ||
-                clipboard.WaitForText() != "Fictional" || !transfer.Served)
-                throw new Exception("Could not confirm prompt ownership.");
-            if (!transfer.Set("image/png", image) || !transfer.Owned || transfer.Served)
-                throw new Exception("Could not confirm image ownership.");
-            using var contents = clipboard.WaitForContents(Gdk.Atom.Intern("image/png", false));
-            if (!image.SequenceEqual(contents.Data)) throw new Exception("Clipboard PNG changed.");
-            clipboard.Clear();
-            if (!transfer.Lost) throw new Exception("Lost clipboard ownership was not detected.");
-        }
-
         var loop = new GLib.MainLoop();
         var clock = System.Diagnostics.Stopwatch.StartNew();
         bool hiddenAtSelection = false;

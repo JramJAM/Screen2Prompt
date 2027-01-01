@@ -38,7 +38,7 @@ public partial class MainWindow : Window
             new(Destination.Browser, "System browser (default)"),
             new(Destination.BuiltIn, "Built-in browser")
         };
-        if (DesktopChat.Available()) choices.Add(new(Destination.Desktop, "ChatGPT desktop"));
+        if (DesktopChat.Available()) choices.Add(new(Destination.Desktop, "ChatGPT desktop (manual)"));
         DestinationPicker.ItemsSource = choices;
         DestinationPicker.SelectedIndex = 0;
         try
@@ -93,18 +93,20 @@ public partial class MainWindow : Window
 
     private void UpdateLabels()
     {
+        bool manual = Selected == Destination.Desktop;
         TargetDescription.Text = Selected switch
         {
-            Destination.Desktop => "Use ChatGPT mode in the desktop app with the sidebar open. Sending requires a verified new chat tab.",
+            Destination.Desktop => "Opens the installed app. Start a new chat and paste the image and prompt yourself.",
             Destination.BuiltIn => "Uses a separate sign-in here. Automatically attaches and sends in a verified new chat.",
             _ => "Brave, Firefox, Chrome and Edge can send automatically after checks. Other browsers use manual paste."
         };
         Notice.Text = Selected switch
         {
-            Destination.Desktop => "Release to send. Keep ChatGPT in front. Automatic paste replaces your clipboard.",
+            Destination.Desktop => "Review the capture, then use Copy image and Copy prompt below.",
             Destination.BuiltIn => "Check what’s visible. The selected area and prompt go to a new ChatGPT chat.",
             _ => "Release to send what’s inside the rectangle. Automatic paste replaces your clipboard. Keep the new tab in front."
         };
+        Send.Content = manual ? "Select area and open ChatGPT" : "Select area and send";
         Shortcut.Text = "Selection starts in 3 seconds" + (sendKey ? "   ·   Ctrl + Alt + G" : "   ·   Shortcut unavailable");
         Send.IsEnabled = !string.IsNullOrWhiteSpace(Prompt.Text);
     }
@@ -157,7 +159,7 @@ public partial class MainWindow : Window
     }
 
     private Task CaptureAsync() =>
-        RunCaptureAsync(ScreenCapture.SelectRegion, ScreenCapture.Capture, ChatAsync);
+        RunCaptureAsync(() => ScreenCapture.SelectRegion(Selected != Destination.Desktop), ScreenCapture.Capture, ChatAsync);
 
     internal async Task RunCaptureAsync(Func<CaptureRegion?> select, Func<CaptureRegion, byte[]> capture,
         Func<byte[], Task> handoff, int delayMs = 3000)
@@ -206,7 +208,8 @@ public partial class MainWindow : Window
             Status.Text = Selected switch
             {
                 Destination.BuiltIn => await OpenBuiltIn(png),
-                _ => await OpenExternal(png, Selected == Destination.Desktop)
+                Destination.Desktop => OpenDesktop(png),
+                _ => await OpenBrowser(png)
             };
             if (png != null && (Status.Text == Handoff.Clicked || Status.Text == BrowserHandoff.Sent))
             {
@@ -235,22 +238,20 @@ public partial class MainWindow : Window
         }
     }
 
-    private async Task<string> OpenExternal(byte[]? png, bool desktop)
+    private async Task<string> OpenBrowser(byte[]? png)
     {
-        if (desktop) DesktopChat.Open();
         if (png == null)
         {
-            if (desktop) return "Use ChatGPT mode with the sidebar open for automatic sending.";
             BrowserHandoff.Open(BrowserHandoff.Home);
             return "Use your normal ChatGPT sign-in in the browser.";
         }
 
-        string? url = desktop ? null : BrowserHandoff.FreshUrl();
+        string url = BrowserHandoff.FreshUrl();
         string prompt = Prompt.Text;
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
         timeout.CancelAfter(TimeSpan.FromSeconds(55));
         var token = timeout.Token;
-        if (url != null) BrowserHandoff.Open(url);
+        BrowserHandoff.Open(url);
         try
         {
             return await Task.Run(async () =>
@@ -261,8 +262,15 @@ public partial class MainWindow : Window
         }
         catch (OperationCanceledException) when (!lifetime.IsCancellationRequested)
         {
-            return "ChatGPT took too long to respond. " + BrowserHandoff.Manual;
+            return "The browser took too long to respond. " + BrowserHandoff.Manual;
         }
+    }
+
+    private static string OpenDesktop(byte[]? png)
+    {
+        DesktopChat.Open();
+        return png == null ? "Opened the installed ChatGPT app." :
+            "Start a new chat in the desktop app. Copy and paste the image first, then the prompt. Nothing was sent.";
     }
 
     private async Task<string> OpenBuiltIn(byte[]? png)

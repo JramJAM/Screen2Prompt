@@ -9,11 +9,9 @@ using System.Windows.Threading;
 namespace ScreenToPrompt;
 
 // Use only the foreground browser's accessibility controls. Never inspect browser profiles.
-internal sealed class BrowserTarget(string? url, Dispatcher ui, CancellationToken cancel) : IBrowserTarget, IDisposable
+internal sealed class BrowserTarget(string url, Dispatcher ui, CancellationToken cancel) : IBrowserTarget, IDisposable
 {
-    private readonly DesktopSession? desktop = url == null ? new() : null;
     private nint window;
-    private AutomationElement? attachment;
     private AutomationElement? document, editor, addressBar;
     private InvokePattern? submit;
     private uint clipboard;
@@ -70,20 +68,18 @@ internal sealed class BrowserTarget(string? url, Dispatcher ui, CancellationToke
         return false;
     }
 
-    private AutomationElement? FindForm(AutomationElement input, AutomationElement page)
+    private static AutomationElement? FindForm(AutomationElement input, AutomationElement page)
     {
         for (var parent = TreeWalker.RawViewWalker.GetParent(input); parent != null;
              parent = TreeWalker.RawViewWalker.GetParent(parent))
         {
             if (Automation.Compare(parent, page) || parent.Current.ControlType == ControlType.Document) break;
-            if (parent.Current.LocalizedControlType == "form" ||
-                (desktop != null && parent.Current.LocalizedControlType == "region" && parent.Current.Name == "Conversation"))
-                return parent;
+            if (parent.Current.LocalizedControlType == "form") return parent;
         }
         return null;
     }
 
-    internal static string? Value(AutomationElement e) =>
+    private static string? Value(AutomationElement e) =>
         e.TryGetCurrentPattern(ValuePattern.Pattern, out var pattern) ? ((ValuePattern)pattern).Current.Value : null;
 
     private static IEnumerable<AutomationElement> Visible(AutomationElement parent, System.Windows.Automation.Condition condition) =>
@@ -101,57 +97,36 @@ internal sealed class BrowserTarget(string? url, Dispatcher ui, CancellationToke
         if (hwnd == 0) return Wait("Keep the new ChatGPT tab in front.");
         var root = AutomationElement.FromHandle(hwnd);
         using var process = Process.GetProcessById(root.Current.ProcessId);
-        AutomationElement page;
-        AutomationElement? address = null;
-        if (url == null)
-        {
-            if (!DesktopChat.Trusted(process) || root.Current.ClassName != "Chrome_WidgetWin_1")
-                return Wait("Keep the installed ChatGPT desktop app in front.");
-            var docs = Visible(root, Role(ControlType.Document)).ToArray();
-            if (docs.Length != 1 || docs[0].Current.AutomationId != "RootWebArea")
-                return Wait("Open the main ChatGPT desktop window and close any dialogs.");
-            page = docs[0];
-            var state = desktop!.Check(page, () => !cancel.IsCancellationRequested && GetForegroundWindow() == hwnd);
-            if (desktop.Started) window = hwnd;
-            if (state != PageState.Empty) return Stop(desktop.Problem, state);
-        }
-        else
-        {
-            var browser = Identify(process.MainModule?.FileName);
-            if (browser == Browser.Unsupported)
-                return Wait("Keep the new tab in front in Brave, Firefox, Chrome or Edge installed under Program Files.");
+        var browser = Identify(process.MainModule?.FileName);
+        if (browser == Browser.Unsupported)
+            return Wait("Keep the new tab in front in Brave, Firefox, Chrome or Edge installed under Program Files.");
 
-            var addressCondition = browser switch
-            {
-                Browser.Brave => new PropertyCondition(AutomationElement.ClassNameProperty, "BraveOmniboxViewViews"),
-                Browser.Firefox => new PropertyCondition(AutomationElement.AutomationIdProperty, "urlbar-input"),
-                _ => new PropertyCondition(AutomationElement.ClassNameProperty, "OmniboxViewViews")
-            };
-            var bars = Visible(root, addressCondition).Where(e => InBrowserChrome(e, root)).ToArray();
-            if (bars.Length != 1 || bars[0].Current.HasKeyboardFocus)
-                return Wait("Could not verify the browser address bar. Leave the new tab active with the address bar unfocused.");
-            address = bars[0];
-            if (addressBar != null && !Automation.Compare(addressBar, address)) return Stop("The browser address bar changed.");
-            if (!BrowserHandoff.AddressMatches(url, Value(address)))
-                return Wait("Could not verify the new ChatGPT address. Keep the original new tab open.");
-            var docs = Visible(root, Role(ControlType.Document)).ToArray();
-            if (docs.Length != 1 || !BrowserHandoff.Match(url, Value(address), Value(docs[0])))
-                return Wait("Could not verify the ChatGPT page. Keep the new tab visible and allow it to finish loading.");
-            page = docs[0];
-            if (document != null && !Automation.Compare(document, page)) return Stop("The chat page changed.");
-            if (browser == Browser.Firefox ? page.Current.AutomationId.Length != 0 : page.Current.AutomationId != "RootWebArea")
-                return Stop("Could not verify the browser document.");
-        }
+        var addressCondition = browser switch
+        {
+            Browser.Brave => new PropertyCondition(AutomationElement.ClassNameProperty, "BraveOmniboxViewViews"),
+            Browser.Firefox => new PropertyCondition(AutomationElement.AutomationIdProperty, "urlbar-input"),
+            _ => new PropertyCondition(AutomationElement.ClassNameProperty, "OmniboxViewViews")
+        };
+        var bars = Visible(root, addressCondition).Where(e => InBrowserChrome(e, root)).ToArray();
+        if (bars.Length != 1 || bars[0].Current.HasKeyboardFocus)
+            return Wait("Could not verify the browser address bar. Leave the new tab active with the address bar unfocused.");
+        var address = bars[0];
+        if (addressBar != null && !Automation.Compare(addressBar, address)) return Stop("The browser address bar changed.");
+        if (!BrowserHandoff.AddressMatches(url, Value(address)))
+            return Wait("Could not verify the new ChatGPT address. Keep the original new tab open.");
+        var docs = Visible(root, Role(ControlType.Document)).ToArray();
+        if (docs.Length != 1 || !BrowserHandoff.Match(url, Value(address), Value(docs[0])))
+            return Wait("Could not verify the ChatGPT page. Keep the new tab visible and allow it to finish loading.");
+        var page = docs[0];
+        if (document != null && !Automation.Compare(document, page)) return Stop("The chat page changed.");
+        if (browser == Browser.Firefox ? page.Current.AutomationId.Length != 0 : page.Current.AutomationId != "RootWebArea")
+            return Stop("Could not verify the browser document.");
 
         var fields = Visible(page, Role(ControlType.Edit))
             .Where(e => EditorMatches(e.Current.AutomationId, e.Current.ClassName)).ToArray();
-        if (fields.Length == 0 && desktop != null && editor == null)
-            return Stop("Waiting for a new ChatGPT editor.", PageState.Waiting);
         if (fields.Length != 1)
             return Wait("Could not find one ChatGPT editor. Sign in and close any dialogs.");
         var input = fields[0];
-        if (desktop != null && !desktop.NewEditor(input))
-            return Stop("The desktop app did not create a fresh composer.");
         if (editor != null && !Automation.Compare(editor, input)) return Stop("The chat editor changed.");
         if (!input.Current.IsEnabled || input.Current.IsPassword || Value(input) is not string text)
             return Wait("The chat editor is unavailable. Check your sign-in.");
@@ -163,11 +138,11 @@ internal sealed class BrowserTarget(string? url, Dispatcher ui, CancellationToke
             return Stop("The chat already has a draft or its text changed. No text was overwritten.");
         }
 
-        var form = FindForm(input, page);
-        if (form == null && (desktop != null || input.Current.AutomationId.Length == 0))
-            return Wait("Could not verify the chat form. Check that ChatGPT is using English controls.");
         var controls = Visible(page, new OrCondition(Role(ControlType.Button), Role(ControlType.ProgressBar),
             Role(ControlType.Window))).ToArray();
+        var form = FindForm(input, page);
+        if (form == null && input.Current.AutomationId.Length == 0)
+            return Wait("Could not verify the chat form. Check that ChatGPT is using English controls.");
         int attachments = 0, senders = 0;
         bool uploading = false, attachAction = false;
         foreach (var item in controls)
@@ -190,16 +165,7 @@ internal sealed class BrowserTarget(string? url, Dispatcher ui, CancellationToke
             if (form != null && (FindForm(item, page) is not { } owner || !Automation.Compare(form, owner)))
                 return Stop("Found a chat action outside the active composer.");
             if (add) attachAction = true;
-            if (remove)
-            {
-                if (desktop != null)
-                {
-                    if (!imageAttempted || (attachment != null && !Automation.Compare(attachment, item)))
-                        return Stop("The desktop attachment changed.");
-                    attachment = item;
-                }
-                attachments++;
-            }
+            if (remove) attachments++;
             if (send)
             {
                 senders++;
@@ -207,7 +173,6 @@ internal sealed class BrowserTarget(string? url, Dispatcher ui, CancellationToke
                     submit = (InvokePattern)action;
             }
         }
-        if (attachment != null && attachments == 0) return Stop("ChatGPT removed the attachment.");
         if (!attachAction) return Wait("Could not verify ChatGPT's attachment controls. Check sign-in and site language.");
         if (attachments > 1 || senders > 1 || (expected.Length == 0 && attachments != 0))
             return Stop("The chat has an existing attachment or ambiguous controls.");
@@ -238,8 +203,7 @@ internal sealed class BrowserTarget(string? url, Dispatcher ui, CancellationToke
     }
 
     private bool Focused() => !cancel.IsCancellationRequested && editor != null &&
-        document != null && (url == null ? desktop!.StillSelected(document) :
-            addressBar != null && BrowserHandoff.Match(url, Value(addressBar), Value(document))) &&
+        document != null && addressBar != null && BrowserHandoff.Match(url, Value(addressBar), Value(document)) &&
         Automation.Compare(editor, AutomationElement.FocusedElement) && GetForegroundWindow() == window;
 
     public bool PasteImage(string prompt, byte[] image)

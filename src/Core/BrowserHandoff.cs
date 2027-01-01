@@ -6,8 +6,8 @@ namespace ScreenToPrompt;
 internal static class BrowserHandoff
 {
     internal const string Home = "https://chatgpt.com/";
-    internal const string Manual = "Check ChatGPT before using Copy image and Copy prompt. Do not duplicate anything already there.";
-    internal const string Sent = "Send clicked once. Check ChatGPT for the response.";
+    internal const string Manual = "Check the new tab before using Copy image and Copy prompt. Do not duplicate anything already there.";
+    internal const string Sent = "Send clicked once. Check your browser for the response.";
     private const string FreshPrefix = Home + "#stp-";
     internal static string FreshUrl() => FreshPrefix + Guid.NewGuid().ToString("N");
 
@@ -60,7 +60,7 @@ internal static class BrowserHandoff
                 await Task.Delay(interval, token);
                 state = target.Check(prompt);
                 if (state is PageState.Blocked or PageState.Waiting or PageState.PendingPrompt)
-                    return Stop("The chat changed during upload.");
+                    return Stop("The browser changed during upload.");
                 if (state != PageState.Ready) continue;
                 await Task.Delay(interval * 2, token);
                 if (target.Check(prompt) != PageState.Ready || !target.Send(prompt))
@@ -69,7 +69,7 @@ internal static class BrowserHandoff
             }
             return Stop("The attachment or Send button was not ready in time.");
         }
-        return Stop("Keep the new ChatGPT chat in front until the transfer finishes.");
+        return Stop("Keep the new ChatGPT tab in front until the transfer finishes.");
     }
 }
 
