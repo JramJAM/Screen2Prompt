@@ -79,7 +79,11 @@ internal static class Program
                         }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
                         window.CheckLicenseGesture();
                         if (!verified) throw new InvalidDataException();
-                        if (window.Prompt.Text != Preferences.DefaultPrompt || window.Send.IsEnabled) throw new InvalidDataException();
+                        if (window.Prompt.Text != Preferences.DefaultPrompt || !window.Send.IsEnabled ||
+                            !Equals(window.Send.Content, "Select area and send") || !window.Shortcut.Text.Contains("3 seconds"))
+                            throw new InvalidDataException();
+                        window.Prompt.Clear();
+                        if (window.Send.IsEnabled) throw new InvalidDataException();
                     }
                     result = 0;
                 }

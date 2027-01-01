@@ -10,15 +10,13 @@ namespace ScreenToPrompt;
 public partial class MainWindow : Window
 {
     private const int CaptureKey = 1;
-    private const int ChooseKey = 2;
     private readonly string folder;
     private readonly bool isolated;
-    private CaptureRegion? region;
     private bool busy;
     private bool canSave;
     private bool closing;
     private nint handle;
-    private bool sendKey, chooseKey;
+    private bool sendKey;
     private readonly CancellationTokenSource lifetime = new();
     private sealed record Choice(Destination Target, string Label)
     {
@@ -46,10 +44,6 @@ public partial class MainWindow : Window
         try
         {
             var saved = Preferences.Load(folder);
-            // A window-relative selection must never become a desktop capture.
-            region = saved.Region is { DisplayLayout.Length: > 0 } ? saved.Region : null;
-            if (saved.Region != null && region == null)
-                Status.Text = "Choose a screen area to replace the old window selection. Your prompt is unchanged.";
             Prompt.Text = saved.Prompt;
             if (choices.Find(c => c.Target == saved.Target) is Choice selected) DestinationPicker.SelectedItem = selected;
             else Status.Text = "ChatGPT desktop is unavailable. The system browser is selected.";
@@ -67,7 +61,6 @@ public partial class MainWindow : Window
             HwndSource.FromHwnd(handle).AddHook(Hotkey);
             const uint modifiers = 0x4003; // Ctrl + Alt, no repeats
             sendKey = isolated || RegisterHotKey(handle, CaptureKey, modifiers, 'G');
-            chooseKey = isolated || RegisterHotKey(handle, ChooseKey, modifiers, 'R');
             UpdateLabels();
         };
         Closing += (_, _) =>
@@ -77,7 +70,6 @@ public partial class MainWindow : Window
             if (!isolated)
             {
                 if (sendKey) UnregisterHotKey(handle, CaptureKey);
-                if (chooseKey) UnregisterHotKey(handle, ChooseKey);
                 Save();
             }
         };
@@ -99,8 +91,6 @@ public partial class MainWindow : Window
 
     private void UpdateLabels()
     {
-        Area.Text = region == null ? "No area selected" : $"{region.Width} × {region.Height} pixels selected";
-        if (chooseKey) Area.Text += "   ·   Ctrl + Alt + R";
         bool manual = Selected == Destination.Desktop;
         TargetDescription.Text = Selected switch
         {
@@ -112,21 +102,19 @@ public partial class MainWindow : Window
         {
             Destination.Desktop => "Review the capture, then use Copy image and Copy prompt below.",
             Destination.BuiltIn => "Check what’s visible. The selected area and prompt go to a new ChatGPT chat.",
-            _ => "Check what’s visible. Automatic paste replaces your clipboard. Keep the new tab in front."
+            _ => "Release to send what’s inside the rectangle. Automatic paste replaces your clipboard. Keep the new tab in front."
         };
-        Send.Content = manual ? "Capture and open in 3 seconds" : "Capture and send in 3 seconds";
-        Shortcut.Text = !sendKey ? "Send shortcut unavailable. Use the button above." : manual
-            ? "Or press Ctrl + Alt + G to capture and open"
-            : "Or press Ctrl + Alt + G to send immediately";
-        Send.IsEnabled = region != null && !string.IsNullOrWhiteSpace(Prompt.Text);
+        Send.Content = manual ? "Select area and open ChatGPT" : "Select area and send";
+        Shortcut.Text = "Selection starts in 3 seconds" + (sendKey ? "   ·   Ctrl + Alt + G" : "   ·   Shortcut unavailable");
+        Send.IsEnabled = !string.IsNullOrWhiteSpace(Prompt.Text);
     }
 
     private nint Hotkey(nint hwnd, int msg, nint id, nint value, ref bool handled)
     {
-        if (msg == 0x0312 && (id == CaptureKey || id == ChooseKey))
+        if (msg == 0x0312 && id == CaptureKey)
         {
             handled = true;
-            if (!busy && license == null) _ = CaptureAsync(id == ChooseKey, false);
+            if (!busy && license == null) _ = CaptureAsync();
         }
         return 0;
     }
@@ -134,7 +122,7 @@ public partial class MainWindow : Window
     private void Save()
     {
         if (isolated || !canSave) return;
-        try { new Preferences(Prompt.Text, region, Selected).Save(folder); }
+        try { new Preferences(Prompt.Text, null, Selected).Save(folder); }
         catch { Status.Text = "Could not save settings. Check the local app folder."; }
     }
 
@@ -144,8 +132,7 @@ public partial class MainWindow : Window
     }
 
     private void ResetPrompt(object sender, RoutedEventArgs e) => Prompt.Text = Preferences.DefaultPrompt;
-    private async void Choose(object sender, RoutedEventArgs e) => await CaptureAsync(true, true);
-    private async void SendClick(object sender, RoutedEventArgs e) => await CaptureAsync(false, true);
+    private async void SendClick(object sender, RoutedEventArgs e) => await CaptureAsync();
     private async void OpenChat(object sender, RoutedEventArgs e) => await ChatAsync();
 
     private void Restore()
@@ -169,65 +156,40 @@ public partial class MainWindow : Window
         }
     }
 
-    private Task CaptureAsync(bool choose, bool delay) =>
-        RunCaptureAsync(choose, delay, ScreenCapture.SelectRegion, ScreenCapture.Capture, ChatAsync);
+    private Task CaptureAsync() =>
+        RunCaptureAsync(() => ScreenCapture.SelectRegion(Selected != Destination.Desktop), ScreenCapture.Capture, ChatAsync);
 
-    private void ForgetArea()
+    internal async Task RunCaptureAsync(Func<CaptureRegion?> select, Func<CaptureRegion, byte[]> capture,
+        Func<byte[], Task> handoff, int delayMs = 3000)
     {
-        region = null;
-        UpdateLabels();
-        Save();
-    }
-
-    internal async Task RunCaptureAsync(bool choose, bool delay, Func<CaptureRegion?> select,
-        Func<CaptureRegion, byte[]> capture, Func<byte[], Task> handoff)
-    {
-        if (busy || closing) return;
+        if (busy || closing || string.IsNullOrWhiteSpace(Prompt.Text)) return;
         busy = true;
         Controls.IsEnabled = false;
-        DiscardPreview();
         try
         {
-            // Never fall back to the previous crop after a failed or canceled replacement.
-            if (choose && region != null) ForgetArea();
-            if (!choose && (region == null || string.IsNullOrWhiteSpace(Prompt.Text)))
-                throw new InvalidOperationException("Choose an area and enter a prompt before sending.");
+            Status.Text = "";
+            Save();
             Hide();
-            if (delay) await Task.Delay(3000);
+            await Task.Delay(delayMs);
             if (closing) return;
-            if (choose)
+            var selection = select();
+            if (closing) return;
+            if (selection == null)
             {
-                var selection = select();
-                if (selection == null) { Status.Text = "Selection canceled. No area is selected."; return; }
-                await Task.Delay(180);
-                var sample = await ReadRegion(selection, capture);
-                if (closing) return;
-                ShowPreview(sample);
-                region = selection;
-                UpdateLabels();
-                Status.Text = "Screen area selected. Review the sample below. Nothing was sent.";
-                Save();
+                Status.Text = "Selection canceled. Nothing was sent.";
                 return;
             }
-
-            byte[] png = await ReadRegion(region!, capture);
+            byte[] png = await ReadRegion(selection, capture);
             if (closing) return;
-            Save();
             ShowPreview(png);
-            Restore();
             await handoff(png);
         }
-        catch (InvalidOperationException ex)
-        {
-            if (ex is InvalidSelectionException && region != null) ForgetArea();
-            Status.Text = ex.Message;
-            Restore();
-        }
-        catch { Status.Text = "Capture failed. Choose a visible screen area and try again."; Restore(); }
+        catch (InvalidOperationException ex) { Status.Text = ex.Message; }
+        catch { Status.Text = "Capture failed. Select a visible screen area and try again."; }
         finally
         {
-            if (choose) Restore();
-            if (!closing && Preview.Source == null) Status.BringIntoView();
+            if (!closing && !IsVisible) Restore();
+            if (!closing) Status.BringIntoView();
             Controls.IsEnabled = true;
             busy = false;
         }
@@ -248,11 +210,16 @@ public partial class MainWindow : Window
                 _ => await OpenBrowser(png)
             };
             if (png != null && (Status.Text == Handoff.Clicked || Status.Text == BrowserHandoff.Sent))
-                DiscardPreview();
-            else if (png != null)
             {
-                Restore();
-                Status.BringIntoView();
+                DiscardPreview();
+                // Stay available on the taskbar without taking focus from the chat.
+                if (!closing)
+                {
+                    WindowState = WindowState.Minimized;
+                    ShowActivated = false;
+                    Show();
+                    ShowActivated = true;
+                }
             }
         }
         catch

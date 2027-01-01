@@ -4,18 +4,18 @@
 
 Screen to Prompt lets you ask ChatGPT about anything visible on your screen. Select a rectangle around a chart, an error message, a photo, or part of a web page. Edit the prompt to ask your own question.
 
-Windows can take a fresh screenshot of the same screen area and send it with your prompt. Linux lets you review and copy each selection manually.
+On Windows, drag once to capture and send the selected area with your prompt. Linux lets you review and copy each selection manually.
 
 ## Getting Started
 
 ### Windows
 
 1. Open **Screen to Prompt.exe**. Leave **Open ChatGPT in** set to **System browser (default)** to use your usual browser session. Click **Open ChatGPT** to check your sign-in. No API key is needed.
-2. Click **Choose area**. The app hides for three seconds so you can switch to the content you want to share. When the screen dims, drag a rectangle. Press **Esc** to cancel.
-3. Check the preview. Choosing an area sends nothing. Edit **Your prompt** if needed.
-4. Click **Capture and send in 3 seconds**. The app hides and takes a **new** screenshot after three seconds. Browser modes can send it automatically. Keep the new chat in front until the transfer finishes.
+2. Edit **Your prompt** and click **Select area and send**. The app hides for three seconds so you can switch windows.
+3. When the screen dims, drag around what you want to share. **Release the mouse button to send.** Press **Esc** before releasing to cancel.
+4. Keep the new ChatGPT tab in front while the app attaches the image and sends your prompt. After a successful handoff, Screen to Prompt stays minimized on the taskbar.
 
-![Screen to Prompt on Windows with the screen area controls, editable prompt, and capture button](docs/screenshots/setup.png)
+![Screen to Prompt on Windows with the editable prompt and Select area and send button](docs/screenshots/setup.png)
 
 ### Linux
 
@@ -42,11 +42,11 @@ Sign in to ChatGPT in your default browser before capturing. A new tab opens eve
 
 ### Capture a screen area on Windows
 
-**The rectangle stays at fixed screen coordinates.** It does not follow a window. Whatever is visible there at capture time can be sent, including notifications, menus, floating widgets, or a different application. Check the screen before starting. The earlier preview is only a sample.
+Each time you select an area, Windows captures the visible pixels inside the rectangle once, as soon as you finish dragging. Hide private information and notifications first. There is no preview or second countdown before automatic sending.
 
-- **Choose area** and **Capture and send in 3 seconds** each hide the app and wait three seconds. With the desktop destination, **Capture and open in 3 seconds** opens ChatGPT for manual pasting.
-- **Ctrl + Alt + R** starts selection immediately. **Ctrl + Alt + G** captures immediately using your selected destination. Keep Screen to Prompt running for these shortcuts.
-- Choose a new area after upgrading from window-based selection or changing your display layout or scaling. Canceling a new selection leaves no area selected.
+- **Ctrl + Alt + G** starts the same three-second delay and selection while the app is running. The former selection-only shortcut **Ctrl + Alt + R** is retired.
+- **Esc** cancels selection without opening a chat or sending anything. Previous rectangles are never reused.
+- For the manual desktop destination, **Select area and open ChatGPT** opens the desktop app after the drag. Use the copy buttons to finish.
 
 ### Capture a screen area on Linux
 
@@ -61,7 +61,7 @@ For a shortcut, add the full path of the Linux launcher in your desktop’s cust
 
 ### Change the question
 
-Edit **Your prompt**. For example, “What does this error mean, and how can I fix it?” Select **Restore default** to use the general screenshot prompt. Your question is saved locally on each computer. Windows also saves the selected rectangle and destination.
+Edit **Your prompt**. For example, “What does this error mean, and how can I fix it?” Select **Restore default** to use the general screenshot prompt. Your question is saved locally on each computer. Windows also saves the destination.
 
 ### Finish manually
 
@@ -100,9 +100,9 @@ These are development builds. There is no published release yet. Both packages i
 ## Troubleshooting
 
 - **Linux selection is unavailable.** Check that your desktop allows screenshots. If the picker is unavailable or you decline permission, use your desktop screenshot tool to select the area you want and open the resulting PNG in the app. The app will not try another capture automatically.
-- **The Windows capture button is disabled.** Choose an area, check that a new preview appears, and enter a question. If the display layout or scaling changes, select the area again. Nothing is sent when these checks fail.
+- **The Windows capture button is disabled.** Enter a question and wait for any current transfer to finish. If the display layout or scaling changes, select the area again. Nothing is sent when these checks fail.
 - **A Windows shortcut does nothing.** Keep the app open and use the buttons if another program owns a shortcut.
-- **The picture shows the wrong content.** Put the content back inside the selected rectangle or choose a new area. Some protected video or secure windows may appear blank.
+- **The picture shows the wrong content.** Keep the content visible until you release the mouse button. Some protected video or secure windows may appear blank.
 - **Automatic sending stops.** Check the new tab first. Sign-in screens, restored drafts, redirects, changes to the website or a change of focus can interrupt the transfer. If the message already went through, stop there. Otherwise use **Copy image** or **Copy prompt** only for what is missing. The app never retries Send.
 - **ChatGPT desktop is missing on Windows.** Use System browser if Windows cannot identify a supported ChatGPT app.
 - **The built-in window fails to open.** Use your system browser or repair the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).

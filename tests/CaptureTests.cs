@@ -80,51 +80,42 @@ internal static class CaptureTests
                 throw new Exception("Wrong handoff dimensions.");
             var first = new byte[3];
             new FormatConvertedBitmap(frame, PixelFormats.Bgr24, null, 0).CopyPixels(new Int32Rect(0, 0, 1, 1), first, 3, 0);
-            if (first[0] != 2) throw new Exception("Reused the preview instead of taking a fresh capture.");
+            if (first[0] != 1 || window.IsVisible || window.Prompt.Text != "Fictional orchard")
+                throw new Exception("Handoff changed the selection or restored the window.");
             sends++;
             return Task.CompletedTask;
         }
-        Task Choose() => window.RunCaptureAsync(true, false, () => crop, Read, Send);
         try
         {
             window.Show();
-            if (window.Send.IsEnabled || window.Prompt.Text != "Fictional orchard" || window.DestinationPicker.SelectedIndex != 1)
-                throw new Exception("Unsafe legacy selection or lost prompt.");
+            if (!window.Send.IsEnabled || window.DestinationPicker.SelectedIndex != 1 ||
+                window.FindName("Area") != null || !Equals(window.Send.Content, "Select area and send"))
+                throw new Exception("Expected a single action with the saved destination.");
             var timer = System.Diagnostics.Stopwatch.StartNew();
             long pickerStarted = 0;
-            var selection = window.RunCaptureAsync(true, true, () =>
+            var selection = window.RunCaptureAsync(() =>
             {
                 pickerStarted = timer.ElapsedMilliseconds;
                 return crop;
             }, Read, Send);
             if (window.IsVisible || pickerStarted != 0) throw new Exception("Selection did not hide and wait.");
+            await window.RunCaptureAsync(() => crop, Read, Send, 0);
             await selection;
-            if (pickerStarted < 2900) throw new Exception("Selection started before the countdown.");
-            if (!window.Send.IsEnabled || reads != 1 || sends != 0 || window.Preview.Source == null)
-                throw new Exception("Selection did not produce a preview only.");
-
-            timer.Restart();
-            var pending = window.RunCaptureAsync(false, true, () => null, Read, Send);
-            if (window.IsVisible || reads != 1) throw new Exception("Countdown did not hide and wait.");
-            await pending;
-            if (timer.ElapsedMilliseconds < 2900 || reads != 2 || sends != 1)
-                throw new Exception("Expected one delayed capture and one mock send.");
-
-            layout = new ScreenCapture.Layout([display with { Dpi = 144 }]);
-            await window.RunCaptureAsync(false, false, () => null, Read, Send);
-            if (window.Send.IsEnabled || sends != 1 || !window.Status.Text.Contains("display layout"))
-                throw new Exception("Changed display scaling must invalidate the crop.");
-            layout = new ScreenCapture.Layout([display]);
-            await Choose();
-            await window.RunCaptureAsync(true, false, () => crop,
-                _ => throw new InvalidOperationException("Read failed"), Send);
-            if (window.Send.IsEnabled || window.Status.Text != "Read failed" || window.Preview.Source != null)
-                throw new Exception("Failed preview left a stale area.");
-            await Choose();
-            await window.RunCaptureAsync(true, false, () => null, Read, Send);
-            await window.RunCaptureAsync(false, false, () => null, Read, Send);
-            if (window.Send.IsEnabled || sends != 1 || reads != 4)
+            if (pickerStarted < 2900 || timer.ElapsedMilliseconds - pickerStarted >= 2900 ||
+                reads != 1 || sends != 1 || window.Preview.Source == null)
+                throw new Exception("Expected one countdown, one read and one immediate mock handoff.");
+            await window.RunCaptureAsync(() => null, Read, Send, 0);
+            if (!window.IsVisible || reads != 1 || sends != 1 || !window.Status.Text.Contains("canceled"))
                 throw new Exception("Canceled selection reused a previous crop.");
+            layout = new ScreenCapture.Layout([display with { Dpi = 144 }]);
+            await window.RunCaptureAsync(() => crop, Read, Send, 0);
+            if (sends != 1 || !window.Status.Text.Contains("display layout"))
+                throw new Exception("Changed display scaling must invalidate the crop.");
+            await window.RunCaptureAsync(() => crop, _ => throw new InvalidOperationException("Read failed"), Send, 0);
+            if (sends != 1 || window.Status.Text != "Read failed")
+                throw new Exception("Failed capture must stop the handoff.");
+            window.Prompt.Text = " ";
+            if (window.Send.IsEnabled) throw new Exception("Empty prompt allowed.");
         }
         finally { window.Close(); }
     }

@@ -46,18 +46,6 @@
                 </Border>
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
-                        <DockPanel>
-                            <Button DockPanel.Dock="Right" Content="Choose area" Click="Choose" Margin="8,0,0,0"/>
-                            <StackPanel>
-                                <TextBlock Style="{StaticResource Heading}" Text="Screen area"/>
-                                <TextBlock x:Name="Area" Opacity=".8" TextWrapping="Wrap"/>
-                            </StackPanel>
-                        </DockPanel>
-                        <TextBlock Text="Choose area hides this window for 3 seconds before you drag. Sending captures whatever is visible there, including other windows." Margin="0,10,0,0" TextWrapping="Wrap"/>
-                    </StackPanel>
-                </Border>
-                <Border Style="{StaticResource Card}">
-                    <StackPanel>
                         <DockPanel Margin="0,0,0,9">
                             <Button DockPanel.Dock="Right" Content="Restore default" Click="ResetPrompt"/>
                             <TextBlock Style="{StaticResource Heading}" Text="Your prompt"/>
@@ -70,7 +58,7 @@
                 <TextBlock x:Name="Notice" Margin="2,4,0,12" TextWrapping="Wrap"/>
                 <Button x:Name="Send" Style="{DynamicResource AccentButtonStyle}" Click="SendClick" HorizontalAlignment="Stretch"
                         HorizontalContentAlignment="Center" Padding="12,10" FontSize="16" FontWeight="SemiBold"
-                        Content="Capture and send in 3 seconds"/>
+                        Content="Select area and send"/>
             </StackPanel>
             <TextBlock x:Name="Shortcut" HorizontalAlignment="Center" Margin="0,9,0,0" TextWrapping="Wrap"/>
             <TextBlock x:Name="Status" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite">
