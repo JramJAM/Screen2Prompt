@@ -26,7 +26,7 @@ Use an empty temporary directory and an isolated profile for each screenshot. Ru
 
 ## Screenshots and testing
 
-On Windows run the built executable with `--manual` from `docs/screenshots` to capture the running window in dark mode with isolated defaults and inactive hotkeys. Review every image before committing. Never capture real Discord content, even for redaction.
+On Windows run the built executable with `--manual` from `docs/screenshots` to capture the running window in dark mode with isolated defaults and inactive hotkeys. Review every image before committing. Never capture private desktop content, even for redaction. Test screen selection and capture with a fictional surface and a mock destination.
 
 The external browser uses Windows shell activation and accessibility. Keep the exact HTTPS origin, per-request fragment, browser process, document, editor, foreground, attachment, and Send checks. Never use browser debugging ports or read credentials. Desktop activation verifies a known AppsFolder identity and label. Do not automate an unverified desktop conversation.
 

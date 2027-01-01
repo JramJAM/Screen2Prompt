@@ -48,7 +48,7 @@ internal static class BrowserTests
         string current = Path.Combine(root, "ScreenToPrompt");
         string previous = Path.Combine(root, "ScreenshotToChat");
         Require(Preferences.DataFolder(root) == current, "New installs use the renamed folder");
-        var saved = new Preferences(Prompt, new CaptureRegion(1, 2, 300, 150, 800, 600), Destination.BuiltIn);
+        var saved = new Preferences(Prompt, new CaptureRegion(1, 2, 300, 150, "sample layout"), Destination.BuiltIn);
         saved.Save(previous);
         string profile = Path.Combine(previous, "Browser");
         Directory.CreateDirectory(profile);
@@ -78,7 +78,7 @@ internal static class BrowserTests
 
         Require(!BrowserHandoff.Match(BrowserHandoff.Home, BrowserHandoff.Home, BrowserHandoff.Home),
             "A plain home tab must never receive a capture");
-        var region = new CaptureRegion(10, 20, 300, 100, 800, 600);
+        var region = new CaptureRegion(10, 20, 300, 100, "sample layout");
         File.WriteAllText(Path.Combine(folder, "settings.json"), JsonSerializer.Serialize(new { Prompt, Region = region }));
         Require(Preferences.Load(folder) == new Preferences(Prompt, region, Destination.Browser), "Upgrade defaults");
         foreach (var target in Enum.GetValues<Destination>())

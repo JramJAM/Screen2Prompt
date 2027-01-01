@@ -2,7 +2,7 @@ namespace ScreenToPrompt;
 
 internal static class LinuxCaptureTests
 {
-    internal static void Run()
+    internal static void Run(string folder)
     {
         if (!LinuxDesktop.PreferWayland("wayland", null, null) ||
             !LinuxDesktop.PreferWayland(null, "wayland-1", null) ||
@@ -11,6 +11,23 @@ internal static class LinuxCaptureTests
             throw new Exception("Unexpected backend preference.");
         if (LinuxDesktop.NativeX11 == LinuxDesktop.UseWaylandPicker)
             throw new Exception("Expected one native selection route.");
+
+        var window = new LinuxWindow(folder, isolated: true);
+        window.ShowWhenReady();
+        var loop = new GLib.MainLoop();
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        bool hiddenAtSelection = false;
+        window.HideThenPick(() =>
+        {
+            clock.Stop();
+            hiddenAtSelection = !window.Visible;
+            loop.Quit();
+        });
+        if (window.Visible) throw new Exception("The app must hide before the delay starts.");
+        loop.Run();
+        window.Destroy();
+        if (!hiddenAtSelection || clock.ElapsedMilliseconds < 2999)
+            throw new Exception("Selection must start after three seconds with the app hidden.");
 
         var forward = LinuxCapture.Box(new(10, 50), 410, 250);
         var reverse = LinuxCapture.Box(new(410, 250), 10, 50);

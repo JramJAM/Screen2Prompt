@@ -9,35 +9,30 @@ internal static class CaptureTests
 {
     internal static void Run()
     {
-        var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        var expected = Path.Combine(local, "Discord", "app-1.2.3", "Discord.exe");
-        if (!DiscordCapture.IsDiscordPath(expected) ||
-            DiscordCapture.IsDiscordPath(Path.Combine(local, "Other", "app-1.2.3", "Discord.exe")) ||
-            DiscordCapture.IsDiscordPath(Path.Combine(local, "Discord", "app-1.2.3", "chrome.exe")) ||
-            DiscordCapture.IsDiscordPath(Path.Combine(local, "Discord", "app-test", "Discord.exe")))
-            throw new Exception("Discord process path verification failed.");
-
-        // The monitor may be to the left of the primary display. The crop stays client-relative.
-        var client = new Int32Rect(-1200, 80, 1000, 700);
-        var region = new CaptureRegion(100, 200, 900, 500, 1000, 700, 120);
-        DiscordCapture.ValidateRegion(region, client, 120);
-        MustReject(() => DiscordCapture.ValidateRegion(region, client, 96));
-        MustReject(() => DiscordCapture.ValidateRegion(region with { ClientDpi = 0 }, client, 120));
+        var left = new ScreenCapture.Display(new(-1280, 40, 1280, 900), 120, "left");
+        var right = new ScreenCapture.Display(new(0, 0, 1920, 1080), 96, "right");
+        var layout = new ScreenCapture.Layout([left, right]);
+        var crop = layout.FromScreenPoints(new(150, 230), new(-90, 40));
+        if (crop != new CaptureRegion(-90, 40, 240, 190, layout.Key))
+            throw new Exception("Physical desktop edges changed.");
+        new ScreenCapture.Layout([right, left]).Validate(crop);
+        MustReject(() => new ScreenCapture.Layout([right]).Validate(crop));
+        MustReject(() => new ScreenCapture.Layout([left with { Dpi = 144 }, right]).Validate(crop));
+        MustReject(() => new ScreenCapture.Layout([left, right with { Device = "other" }]).Validate(crop));
         foreach (var bad in new[]
         {
-            region with { X = -1 }, region with { Y = -1 }, region with { Width = 0 },
-            region with { Height = 1 }, region with { Width = 901 }, region with { Height = 501 },
-            region with { X = int.MaxValue }, region with { Height = int.MaxValue },
-            region with { ClientWidth = 999 }, region with { ClientHeight = 701 }
+            crop with { X = -1281 }, crop with { Y = 39 }, crop with { Width = 0 },
+            crop with { Height = -1 }, crop with { Width = int.MaxValue }, crop with { X = int.MaxValue },
+            crop with { DisplayLayout = null }
         })
-            MustReject(() => DiscordCapture.ValidateRegion(bad, client, 120));
+            MustReject(() => layout.Validate(bad));
 
         // Use only generated pixels. No desktop or real chat is required on a test runner.
         byte[] bytes = [1, 2, 3, 0, 1, 2, 3, 255];
         BitmapSource Sample() => BitmapSource.Create(2, 1, 96, 96, PixelFormats.Bgra32, null, bytes, 8);
-        MustReject(() => DiscordCapture.Encode(Sample()));
+        ScreenCapture.Encode(Sample()); // A uniform color is a valid selection.
         bytes[4] = 9;
-        using var stream = new MemoryStream(DiscordCapture.Encode(Sample()));
+        using var stream = new MemoryStream(ScreenCapture.Encode(Sample()));
         var frame = new PngBitmapDecoder(stream, BitmapCreateOptions.None, BitmapCacheOption.OnLoad).Frames[0];
         if (frame.PixelWidth != 2 || frame.PixelHeight != 1) throw new Exception("Unexpected PNG dimensions.");
         var decoded = new byte[6];
@@ -48,14 +43,15 @@ internal static class CaptureTests
 
     internal static async Task Countdown(string folder)
     {
-        var client = new Int32Rect(-1300, 70, 1000, 700);
-        // Reverse drag from a 125% overlay, with fractional round-trip noise at the edges.
-        var crop = DiscordCapture.FromScreenPoints(client, 120,
-            new Point(-889.000001, 273), new Point(-1196.999999, 122));
-        if (crop != new CaptureRegion(103, 52, 308, 151, 1000, 700, 120))
+        var display = new ScreenCapture.Display(new(-1300, 70, 1000, 700), 120, "fixture");
+        var layout = new ScreenCapture.Layout([display]);
+        var crop = layout.FromScreenPoints(new Point(-889.000001, 273), new Point(-1196.999999, 122));
+        if (crop != new CaptureRegion(-1197, 122, 308, 151, layout.Key))
             throw new Exception("Selection changed physical pixel edges.");
-        var old = new CaptureRegion(1, 2, 200, 90, 800, 600);
-        new Preferences("Fictional orchard", old).Save(folder);
+        File.WriteAllText(Path.Combine(folder, "settings.json"), """
+            {"Prompt":"Fictional orchard","Target":"BuiltIn",
+             "Region":{"X":1,"Y":2,"Width":200,"Height":90,"ClientWidth":800,"ClientHeight":600,"ClientDpi":120}}
+            """);
         var window = new MainWindow(folder, isolated: true)
         {
             WindowStartupLocation = WindowStartupLocation.Manual,
@@ -67,12 +63,13 @@ internal static class CaptureTests
         int reads = 0, sends = 0;
         byte[] Read(CaptureRegion selected)
         {
-            DiscordCapture.ValidateRegion(selected, client, 120);
+            layout.Validate(selected);
+            if (selected != crop) throw new Exception("The capture moved.");
             reads++;
             var data = new byte[selected.Width * selected.Height * 3];
-            data[0] = 5;
+            data[0] = (byte)reads;
             data[^1] = 9;
-            return DiscordCapture.Encode(BitmapSource.Create(selected.Width, selected.Height,
+            return ScreenCapture.Encode(BitmapSource.Create(selected.Width, selected.Height,
                 96, 96, PixelFormats.Bgr24, null, data, selected.Width * 3));
         }
         Task Send(byte[] png)
@@ -81,6 +78,9 @@ internal static class CaptureTests
             var frame = BitmapFrame.Create(stream, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
             if (frame.PixelWidth != crop.Width || frame.PixelHeight != crop.Height)
                 throw new Exception("Wrong handoff dimensions.");
+            var first = new byte[3];
+            new FormatConvertedBitmap(frame, PixelFormats.Bgr24, null, 0).CopyPixels(new Int32Rect(0, 0, 1, 1), first, 3, 0);
+            if (first[0] != 2) throw new Exception("Reused the preview instead of taking a fresh capture.");
             sends++;
             return Task.CompletedTask;
         }
@@ -88,29 +88,37 @@ internal static class CaptureTests
         try
         {
             window.Show();
-            if (window.Send.IsEnabled || window.Prompt.Text != "Fictional orchard")
+            if (window.Send.IsEnabled || window.Prompt.Text != "Fictional orchard" || window.DestinationPicker.SelectedIndex != 1)
                 throw new Exception("Unsafe legacy selection or lost prompt.");
-            await Choose();
+            var timer = System.Diagnostics.Stopwatch.StartNew();
+            long pickerStarted = 0;
+            var selection = window.RunCaptureAsync(true, true, () =>
+            {
+                pickerStarted = timer.ElapsedMilliseconds;
+                return crop;
+            }, Read, Send);
+            if (window.IsVisible || pickerStarted != 0) throw new Exception("Selection did not hide and wait.");
+            await selection;
+            if (pickerStarted < 2900) throw new Exception("Selection started before the countdown.");
             if (!window.Send.IsEnabled || reads != 1 || sends != 0 || window.Preview.Source == null)
                 throw new Exception("Selection did not produce a preview only.");
 
-            client.X += 120;
-            var timer = System.Diagnostics.Stopwatch.StartNew();
+            timer.Restart();
             var pending = window.RunCaptureAsync(false, true, () => null, Read, Send);
             if (window.IsVisible || reads != 1) throw new Exception("Countdown did not hide and wait.");
             await pending;
             if (timer.ElapsedMilliseconds < 2900 || reads != 2 || sends != 1)
                 throw new Exception("Expected one delayed capture and one mock send.");
 
-            client.Width++;
+            layout = new ScreenCapture.Layout([display with { Dpi = 144 }]);
             await window.RunCaptureAsync(false, false, () => null, Read, Send);
-            if (window.Send.IsEnabled || sends != 1 || !window.Status.Text.Contains("1001"))
-                throw new Exception("A resized window must invalidate the crop.");
-            client.Width--;
+            if (window.Send.IsEnabled || sends != 1 || !window.Status.Text.Contains("display layout"))
+                throw new Exception("Changed display scaling must invalidate the crop.");
+            layout = new ScreenCapture.Layout([display]);
             await Choose();
             await window.RunCaptureAsync(true, false, () => crop,
-                _ => throw new InvalidOperationException("Covered"), Send);
-            if (window.Send.IsEnabled || window.Status.Text != "Covered" || window.Preview.Source != null)
+                _ => throw new InvalidOperationException("Read failed"), Send);
+            if (window.Send.IsEnabled || window.Status.Text != "Read failed" || window.Preview.Source != null)
                 throw new Exception("Failed preview left a stale area.");
             await Choose();
             await window.RunCaptureAsync(true, false, () => null, Read, Send);
@@ -125,6 +133,6 @@ internal static class CaptureTests
     {
         try { action(); }
         catch (InvalidOperationException) { return; }
-        throw new Exception("Accepted an unsafe crop or blank capture.");
+        throw new Exception("Accepted an unsafe crop.");
     }
 }

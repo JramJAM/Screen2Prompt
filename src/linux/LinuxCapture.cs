@@ -5,7 +5,7 @@ namespace ScreenToPrompt;
 
 internal static class LinuxCapture
 {
-    private const string Fallback = "Use Open PNG with a cropped image of the messages.";
+    private const string Fallback = "Use Open PNG with a cropped screenshot.";
 
     private const string Slurp = "/usr/bin/slurp", Grim = "/usr/bin/grim";
     internal static bool HasDirectPicker => File.Exists(Slurp) && File.Exists(Grim);
@@ -79,7 +79,7 @@ internal static class LinuxCapture
         display.Sync();
         if (!Readable(area.Width * root.ScaleFactor, area.Height * root.ScaleFactor) || area.X < 0 || area.Y < 0 ||
             area.X > root.Width - area.Width || area.Y > root.Height - area.Height)
-            throw new InvalidOperationException("Drag a readable rectangle around the messages.");
+            throw new InvalidOperationException("Drag a rectangle at least 32 pixels wide and 16 pixels high within the screen.");
         using var image = new Gdk.Pixbuf(root, area.X, area.Y, area.Width, area.Height);
         if (image.Handle == 0) throw new InvalidOperationException("Capture failed. " + Fallback);
         return image.SaveToBuffer("png");

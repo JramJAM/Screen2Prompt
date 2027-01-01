@@ -49,7 +49,7 @@ internal sealed class LinuxWindow : Window
 
         var title = new Box(Orientation.Vertical, 2);
         title.PackStart(Line("Screen to Prompt", "stp-title"), false, false, 0);
-        title.PackStart(Line("Check Discord messages for signs of automation"), false, false, 0);
+        title.PackStart(Line("Pair a screenshot with a prompt for ChatGPT"), false, false, 0);
         var icon = Image.NewFromIconName("camera-photo-symbolic", IconSize.LargeToolbar);
         icon.StyleContext.AddClass("stp-icon");
         page.PackStart(Row(icon, title), false, false, 0);
@@ -74,10 +74,10 @@ internal sealed class LinuxWindow : Window
         preview.Accessible.Name = "Selected screenshot";
         controls.PackStart(file, false, false, 0);
         controls.PackStart(clear, false, false, 0);
-        page.PackStart(Card(Line("Discord message area", "stp-heading"),
+        page.PackStart(Card(Line("Screen area", "stp-heading"),
             Line(LinuxDesktop.UseWaylandPicker
-                ? "Choose only the messages you want to share. With Desktop picker, crop the result here before copying."
-                : "Put Discord behind this window. Select only the messages you want to share, or open a cropped PNG."),
+                ? "This window hides 3 seconds before selection. With Desktop picker, crop the screenshot here before copying."
+                : "You have 3 seconds to switch windows before you drag around the area to share. You can also open a cropped PNG."),
             controls, preview), false, false, 0);
 
         var reset = new Button("Restore default");
@@ -198,7 +198,7 @@ internal sealed class LinuxWindow : Window
                 MessageType.Question, ButtonsType.Cancel, "Use your desktop’s screenshot picker?")
             {
                 SecondaryText = "Your desktop may capture and save the entire screen. Hide private details first. " +
-                    "Choose an area if offered, then drag around just the messages in this app. Nothing is copied automatically."
+                    "After you continue, you have 3 seconds to switch windows. Choose an area if offered, then crop it here. Nothing is copied automatically."
             };
             consent.AddButton("Continue", ResponseType.Accept);
             consent.DefaultResponse = ResponseType.Cancel;
@@ -211,9 +211,13 @@ internal sealed class LinuxWindow : Window
                 return;
             }
         }
+        HideThenPick(() => _ = PickAsync(portal));
+    }
+
+    internal void HideThenPick(System.Action pick)
+    {
         Hide();
-        // Let the compositor finish hiding this window before starting the picker.
-        GLib.Timeout.Add(300, () => { _ = PickAsync(portal); return false; });
+        GLib.Timeout.Add(3000, () => { pick(); return false; });
     }
 
     private async Task PickAsync(bool portal)

@@ -22,13 +22,13 @@ internal static class CropDialog
     internal static byte[]? Run(Window parent, byte[] png)
     {
         using var source = new Gdk.Pixbuf(CaptureWorkflow.ValidatePng(png));
-        var dialog = new Dialog("Crop messages", parent, DialogFlags.Modal | DialogFlags.DestroyWithParent,
+        var dialog = new Dialog("Crop screenshot", parent, DialogFlags.Modal | DialogFlags.DestroyWithParent,
             "Cancel", ResponseType.Cancel, "Use crop", ResponseType.Accept);
         dialog.SetDefaultSize(900, 620);
         dialog.SetResponseSensitive(ResponseType.Accept, false);
         var canvas = new DrawingArea { Margin = 10 };
-        canvas.Accessible.Name = "Drag around the messages to keep";
-        dialog.ContentArea.PackStart(new Label("Drag around only the messages to keep. Check the outline before using the crop.")
+        canvas.Accessible.Name = "Drag around the area to keep";
+        dialog.ContentArea.PackStart(new Label("Drag around the area you want to keep. Check the outline before using the crop.")
         { Margin = 10, Wrap = true }, false, false, 0);
         dialog.ContentArea.PackStart(canvas, true, true, 0);
         canvas.AddEvents((int)(Gdk.EventMask.ButtonPressMask | Gdk.EventMask.ButtonReleaseMask | Gdk.EventMask.PointerMotionMask));

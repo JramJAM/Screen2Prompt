@@ -3,9 +3,8 @@ using System.IO;
 
 namespace ScreenToPrompt;
 
-// Store physical pixels. A saved crop never scales to a different window size.
-internal sealed record CaptureRegion(int X, int Y, int Width, int Height, int ClientWidth, int ClientHeight,
-    uint ClientDpi = 0);
+// Desktop coordinates in physical pixels. Old window-relative selections have no layout.
+internal sealed record CaptureRegion(int X, int Y, int Width, int Height, string? DisplayLayout = null);
 
 internal static class CaptureWorkflow
 {

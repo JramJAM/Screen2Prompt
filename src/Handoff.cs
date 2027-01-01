@@ -21,7 +21,7 @@ internal static class Handoff
     {
         prompt = prompt.ReplaceLineEndings("\n").Trim();
         if (prompt.Length is 0 or > 4000 || image.Length is 0 or > 15_000_000)
-            return "Check the prompt and try a smaller message area.";
+            return "Check the prompt and try a smaller screen area.";
 
         async Task<string> Step(string action)
         {

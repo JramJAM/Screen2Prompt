@@ -29,7 +29,7 @@
                 </Border>
                 <StackPanel>
                     <TextBlock Text="Screen to Prompt" FontSize="25" FontWeight="SemiBold"/>
-                    <TextBlock Text="Check Discord messages for signs of automation" TextWrapping="Wrap" Opacity=".82"/>
+                    <TextBlock Text="Ask ChatGPT about anything on your screen" TextWrapping="Wrap" Opacity=".82"/>
                 </StackPanel>
             </DockPanel>
             <StackPanel x:Name="Controls">
@@ -49,11 +49,11 @@
                         <DockPanel>
                             <Button DockPanel.Dock="Right" Content="Choose area" Click="Choose" Margin="8,0,0,0"/>
                             <StackPanel>
-                                <TextBlock Style="{StaticResource Heading}" Text="Discord message area"/>
+                                <TextBlock Style="{StaticResource Heading}" Text="Screen area"/>
                                 <TextBlock x:Name="Area" Opacity=".8" TextWrapping="Wrap"/>
                             </StackPanel>
                         </DockPanel>
-                        <TextBlock Text="After clicking, switch to Discord within 3 seconds. Drag around only the messages you want to share." Margin="0,10,0,0" TextWrapping="Wrap"/>
+                        <TextBlock Text="Choose area hides this window for 3 seconds before you drag. Sending captures whatever is visible there, including other windows." Margin="0,10,0,0" TextWrapping="Wrap"/>
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource Card}">
@@ -86,7 +86,7 @@
                 </TextBlock.Style>
             </TextBlock>
             <StackPanel x:Name="Fallback" Visibility="Collapsed" Margin="0,12,0,0">
-                <Image x:Name="Preview" MaxHeight="150" Stretch="Uniform" AutomationProperties.Name="Last Discord crop"/>
+                <Image x:Name="Preview" MaxHeight="150" Stretch="Uniform" AutomationProperties.Name="Last screen capture"/>
                 <WrapPanel Margin="0,10,0,0" HorizontalAlignment="Center">
                     <Button Content="Copy image" Click="CopyImage"/>
                     <Button Content="Copy prompt" Margin="8,0" Click="CopyPrompt"/>

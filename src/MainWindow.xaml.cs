@@ -46,10 +46,10 @@ public partial class MainWindow : Window
         try
         {
             var saved = Preferences.Load(folder);
-            // Older profiles cannot establish which display scale the user previewed.
-            region = saved.Region is { ClientDpi: > 0 } ? saved.Region : null;
+            // A window-relative selection must never become a desktop capture.
+            region = saved.Region is { DisplayLayout.Length: > 0 } ? saved.Region : null;
             if (saved.Region != null && region == null)
-                Status.Text = "Choose the area once more to verify the display scale. Your prompt is unchanged.";
+                Status.Text = "Choose a screen area to replace the old window selection. Your prompt is unchanged.";
             Prompt.Text = saved.Prompt;
             if (choices.Find(c => c.Target == saved.Target) is Choice selected) DestinationPicker.SelectedItem = selected;
             else Status.Text = "ChatGPT desktop is unavailable. The system browser is selected.";
@@ -116,8 +116,8 @@ public partial class MainWindow : Window
         };
         Send.Content = manual ? "Capture and open in 3 seconds" : "Capture and send in 3 seconds";
         Shortcut.Text = !sendKey ? "Send shortcut unavailable. Use the button above." : manual
-            ? "Or press Ctrl + Alt + G in Discord to capture and open"
-            : "Or press Ctrl + Alt + G in Discord to send immediately";
+            ? "Or press Ctrl + Alt + G to capture and open"
+            : "Or press Ctrl + Alt + G to send immediately";
         Send.IsEnabled = region != null && !string.IsNullOrWhiteSpace(Prompt.Text);
     }
 
@@ -165,12 +165,12 @@ public partial class MainWindow : Window
         }
         catch (TimeoutException)
         {
-            throw new InvalidOperationException("Discord did not respond in time. Wait for it to recover before trying again.");
+            throw new InvalidOperationException("Screen capture timed out. Try again.");
         }
     }
 
     private Task CaptureAsync(bool choose, bool delay) =>
-        RunCaptureAsync(choose, delay, DiscordCapture.SelectRegion, DiscordCapture.Capture, ChatAsync);
+        RunCaptureAsync(choose, delay, ScreenCapture.SelectRegion, ScreenCapture.Capture, ChatAsync);
 
     private void ForgetArea()
     {
@@ -192,11 +192,8 @@ public partial class MainWindow : Window
             if (choose && region != null) ForgetArea();
             if (!choose && (region == null || string.IsNullOrWhiteSpace(Prompt.Text)))
                 throw new InvalidOperationException("Choose an area and enter a prompt before sending.");
-            if (delay)
-            {
-                Hide();
-                await Task.Delay(3000);
-            }
+            Hide();
+            if (delay) await Task.Delay(3000);
             if (closing) return;
             if (choose)
             {
@@ -208,7 +205,7 @@ public partial class MainWindow : Window
                 ShowPreview(sample);
                 region = selection;
                 UpdateLabels();
-                Status.Text = "Area selected. Review the sample below. Nothing was sent.";
+                Status.Text = "Screen area selected. Review the sample below. Nothing was sent.";
                 Save();
                 return;
             }
@@ -226,7 +223,7 @@ public partial class MainWindow : Window
             Status.Text = ex.Message;
             Restore();
         }
-        catch { Status.Text = "Capture failed. Check Discord and choose an area again."; Restore(); }
+        catch { Status.Text = "Capture failed. Choose a visible screen area and try again."; Restore(); }
         finally
         {
             if (choose) Restore();

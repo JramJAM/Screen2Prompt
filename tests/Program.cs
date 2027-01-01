@@ -31,7 +31,7 @@ internal static class Program
                 CaptureTests.Run();
                 await CaptureTests.Countdown(folder.FullName);
                 CornerClickTests.Run();
-                var settings = new Preferences(Fiction, new(40, 50, 300, 100, 900, 600, 120));
+                var settings = new Preferences(Fiction, new(40, 50, 300, 100, "test display"));
                 settings.Save(folder.FullName);
                 Require(Preferences.Load(folder.FullName) == settings, "Settings round-trip");
                 CheckStartup(folder.FullName, Fiction);
