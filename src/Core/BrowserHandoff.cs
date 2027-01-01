@@ -62,7 +62,8 @@ internal static class BrowserHandoff
                 if (state is PageState.Blocked or PageState.Waiting or PageState.PendingPrompt)
                     return Stop("The browser changed during upload.");
                 if (state != PageState.Ready) continue;
-                await Task.Delay(interval * 2, token);
+                // Give the browser one extra second to finish processing the pasted image.
+                await Task.Delay(interval * 2 + 1000, token);
                 if (target.Check(prompt) != PageState.Ready || !target.Send(prompt))
                     return Stop("Could not verify a single ready attachment and Send button.");
                 return Sent;

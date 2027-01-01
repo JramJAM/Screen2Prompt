@@ -17,11 +17,15 @@ internal static class BrowserTests
     {
         private readonly Queue<PageState> queue = new(states);
         internal string Calls = "";
+        internal readonly System.Diagnostics.Stopwatch ReadyTime = new();
         public string? Problem { get; init; }
         public PageState Check(string expected)
         {
             Require(expected == (Calls.Length == 0 ? "" : Prompt), "Unexpected prompt state");
-            return queue.Count == 0 ? PageState.Blocked : queue.Dequeue();
+            var state = queue.Count == 0 ? PageState.Blocked : queue.Dequeue();
+            if (state == PageState.Ready && Calls == "PI" && !ReadyTime.IsRunning) ReadyTime.Start();
+            else if (ReadyTime.IsRunning) ReadyTime.Stop();
+            return state;
         }
 
         public bool SetPrompt(string prompt)
@@ -97,6 +101,11 @@ internal static class BrowserTests
         }
 
         const PageState empty = PageState.Empty, ready = PageState.Ready, blocked = PageState.Blocked;
+        var timed = new Fixture(empty, empty, empty, PageState.Uploading, ready, ready);
+        string outcome = await BrowserHandoff.Transfer(timed, Prompt, Sample, CancellationToken.None);
+        Console.WriteLine($"Browser ready to final check: {timed.ReadyTime.ElapsedMilliseconds} ms");
+        Require(outcome == BrowserHandoff.Sent && timed.Calls == "PIS" && !timed.ReadyTime.IsRunning &&
+            timed.ReadyTime.ElapsedMilliseconds >= 1680, "Recheck readiness after the full pre-send delay");
         await Scenario("PIS", PageState.Waiting, empty, empty, empty, PageState.Uploading, ready, ready);
         const PageState pending = PageState.PendingPrompt;
         await Scenario("PIS", empty, empty, pending, pending, empty, PageState.Uploading, ready, ready);
@@ -104,6 +113,8 @@ internal static class BrowserTests
         await Scenario("PI", empty, empty, empty, pending, ready, ready);
         await Scenario("PI", empty, empty, empty, PageState.Uploading, blocked);
         await Scenario("PI", empty, empty, empty, ready, PageState.Uploading);
+        await Scenario("PI", empty, empty, empty, ready, empty);
+        await Scenario("PI", empty, empty, empty, ready, PageState.Waiting);
         var draft = new Fixture(blocked) { Problem = "Existing draft." };
         string advice = await BrowserHandoff.Transfer(draft, Prompt, Sample, CancellationToken.None, 0);
         Require(draft.Calls == "" && advice == draft.Problem + " " + BrowserHandoff.Manual, "Missing stop reason");
