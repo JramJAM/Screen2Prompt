@@ -6,7 +6,7 @@ namespace ScreenToPrompt;
 internal static class BrowserHandoff
 {
     internal const string Home = "https://chatgpt.com/";
-    internal const string Manual = "Automatic handoff stopped. Check the browser draft before using Copy image and Copy prompt.";
+    internal const string Manual = "Check the new tab before using Copy image and Copy prompt. Do not duplicate anything already there.";
     internal const string Sent = "Send clicked once. Check your browser for the response.";
     private const string FreshPrefix = Home + "#stp-";
     internal static string FreshUrl() => FreshPrefix + Guid.NewGuid().ToString("N");
@@ -15,9 +15,11 @@ internal static class BrowserHandoff
         url.StartsWith(FreshPrefix, StringComparison.Ordinal) &&
         Guid.TryParseExact(url[FreshPrefix.Length..], "N", out _);
 
+    internal static bool AddressMatches(string url, string? address) =>
+        IsFreshUrl(url) && (address == url || address == url["https://".Length..]);
+
     internal static bool Match(string url, string? address, string? page) =>
-        IsFreshUrl(url) &&
-        page == url && (address == url || address == url["https://".Length..]);
+        page == url && AddressMatches(url, address);
 
     internal static void Open(string url)
     {
@@ -30,36 +32,51 @@ internal static class BrowserHandoff
         CancellationToken token, int interval = 350)
     {
         prompt = prompt.ReplaceLineEndings("\n").Trim();
-        if (prompt.Length is 0 or > 4000 || png.Length is 0 or > 15_000_000) return Manual;
+        string Stop(string reason) => (target.Problem ?? reason) + " " + Manual;
+        if (prompt.Length is 0 or > 4000 || png.Length is 0 or > 15_000_000)
+            return "Check the prompt and try a smaller screen area.";
         for (int attempt = 0; attempt < 36; attempt++)
         {
             await Task.Delay(interval, token);
             var state = target.Check("");
             if (state == PageState.Waiting) continue;
-            if (state != PageState.Empty) return Manual;
+            if (state != PageState.Empty) return Stop("The new chat is not empty or ready.");
             // Allow a restored draft or sign-in overlay to appear before transferring anything.
             await Task.Delay(interval * 3, token);
-            if (target.Check("") != PageState.Empty || !target.SetPrompt(prompt)) return Manual;
-            await Task.Delay(interval, token);
-            if (target.Check(prompt) != PageState.Empty || !target.PasteImage(prompt, png)) return Manual;
+            if (target.Check("") != PageState.Empty || !target.SetPrompt(prompt))
+                return Stop("Could not enter the prompt in a verified empty chat.");
+            // The editor may expose the previous empty value briefly. Only poll:
+            // never repeat a write, paste or submission.
+            for (int read = 0; read < 6; read++)
+            {
+                await Task.Delay(interval, token);
+                state = target.Check(prompt);
+                if (state != PageState.PendingPrompt) break;
+            }
+            if (state != PageState.Empty || !target.PasteImage(prompt, png))
+                return Stop("Could not verify the prompt and paste the image. Keep the editor focused and release modifier keys.");
             for (int wait = 0; wait < 70; wait++)
             {
                 await Task.Delay(interval, token);
                 state = target.Check(prompt);
-                if (state == PageState.Blocked || state == PageState.Waiting) return Manual;
+                if (state is PageState.Blocked or PageState.Waiting or PageState.PendingPrompt)
+                    return Stop("The browser changed during upload.");
                 if (state != PageState.Ready) continue;
                 await Task.Delay(interval * 2, token);
-                return target.Check(prompt) == PageState.Ready && target.Send(prompt) ? Sent : Manual;
+                if (target.Check(prompt) != PageState.Ready || !target.Send(prompt))
+                    return Stop("Could not verify a single ready attachment and Send button.");
+                return Sent;
             }
-            return Manual;
+            return Stop("The attachment or Send button was not ready in time.");
         }
-        return Manual;
+        return Stop("Keep the new ChatGPT tab in front until the transfer finishes.");
     }
 }
 
-internal enum PageState { Waiting, Blocked, Empty, Uploading, Ready }
+internal enum PageState { Waiting, Blocked, Empty, PendingPrompt, Uploading, Ready }
 internal interface IBrowserTarget
 {
+    string? Problem => null;
     PageState Check(string expected);
     bool SetPrompt(string prompt);
     bool PasteImage(string prompt, byte[] image);

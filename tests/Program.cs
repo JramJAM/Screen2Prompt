@@ -11,6 +11,31 @@ internal static class Program
     private const string Fiction = "Is the moon orchard keeper automated? \"Consider both sides.\"";
     private static readonly byte[] Image = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aK3sAAAAASUVORK5CYII=");
 
+    private static void CheckSystemBrowser()
+    {
+        string root = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+        foreach (var (path, browser) in new[]
+        {
+            (@"BraveSoftware\Brave-Browser\Application\brave.exe", BrowserTarget.Browser.Brave),
+            (@"Mozilla Firefox\firefox.exe", BrowserTarget.Browser.Firefox),
+            (@"Google\Chrome\Application\chrome.exe", BrowserTarget.Browser.Chromium),
+            (@"Microsoft\Edge\Application\msedge.exe", BrowserTarget.Browser.Chromium)
+        })
+        {
+            Require(BrowserTarget.Identify(Path.Combine(root, path)) == browser, "Standard browser location");
+            Require(BrowserTarget.Identify(Path.Combine(root, "Other", path)) == BrowserTarget.Browser.Unsupported &&
+                BrowserTarget.Identify(Path.GetFileName(path)) == BrowserTarget.Browser.Unsupported, "Untrusted browser location");
+        }
+        const string rich = "ProseMirror ProseMirror-focused";
+        Require(BrowserTarget.EditorMatches("", rich) && BrowserTarget.EditorMatches("prompt-textarea", ""),
+            "Recognize the chat editor");
+        Require(!BrowserTarget.EditorMatches("other", rich) && !BrowserTarget.EditorMatches("", "ProseMirror-focused") &&
+            !BrowserTarget.EditorMatches("", ""), "Reject unrelated fields");
+        Require(BrowserTarget.EditorText("\r\n", rich) == "" && BrowserTarget.EditorText("\n", "") == "\n" &&
+            BrowserTarget.EditorText("\n\n", rich) == "\n\n" && BrowserTarget.EditorText(" \n", rich) == " \n" &&
+            BrowserTarget.EditorText("draft\r\ntext", rich) == "draft\ntext", "Protect existing drafts");
+    }
+
     [STAThread]
     private static int Main()
     {
@@ -26,6 +51,7 @@ internal static class Program
             int result = 1;
             try
             {
+                CheckSystemBrowser();
                 await BrowserTests.Run(folder.FullName);
                 await WorkflowTests.Run(folder.FullName);
                 CaptureTests.Run();

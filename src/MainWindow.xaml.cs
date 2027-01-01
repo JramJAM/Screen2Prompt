@@ -106,13 +106,13 @@ public partial class MainWindow : Window
         {
             Destination.Desktop => "Opens the installed app. Start a new chat and paste the image and prompt yourself.",
             Destination.BuiltIn => "Uses a separate sign-in here. Automatically attaches and sends in a verified new chat.",
-            _ => "Uses your browser sign-in. Edge and Chrome can send automatically after checks. Other browsers use manual paste."
+            _ => "Brave, Firefox, Chrome and Edge can send automatically after checks. Other browsers use manual paste."
         };
         Notice.Text = Selected switch
         {
             Destination.Desktop => "Review the capture, then use Copy image and Copy prompt below.",
             Destination.BuiltIn => "Check what’s visible. The selected area and prompt go to a new ChatGPT chat.",
-            _ => "Check what’s visible. Automatic image paste replaces your clipboard. Keep the new tab in front."
+            _ => "Check what’s visible. Automatic paste replaces your clipboard. Keep the new tab in front."
         };
         Send.Content = manual ? "Capture and open in 3 seconds" : "Capture and send in 3 seconds";
         Shortcut.Text = !sendKey ? "Send shortcut unavailable. Use the button above." : manual
@@ -249,7 +249,11 @@ public partial class MainWindow : Window
             };
             if (png != null && (Status.Text == Handoff.Clicked || Status.Text == BrowserHandoff.Sent))
                 DiscardPreview();
-            else if (png != null) Restore();
+            else if (png != null)
+            {
+                Restore();
+                Status.BringIntoView();
+            }
         }
         catch
         {
@@ -279,11 +283,18 @@ public partial class MainWindow : Window
         timeout.CancelAfter(TimeSpan.FromSeconds(55));
         var token = timeout.Token;
         BrowserHandoff.Open(url);
-        return await Task.Run(async () =>
+        try
         {
-            using var target = new BrowserTarget(url, Dispatcher, token);
-            return await BrowserHandoff.Transfer(target, prompt, png, token);
-        }, token).WaitAsync(token);
+            return await Task.Run(async () =>
+            {
+                using var target = new BrowserTarget(url, Dispatcher, token);
+                return await BrowserHandoff.Transfer(target, prompt, png, token);
+            }, token).WaitAsync(token);
+        }
+        catch (OperationCanceledException) when (!lifetime.IsCancellationRequested)
+        {
+            return "The browser took too long to respond. " + BrowserHandoff.Manual;
+        }
     }
 
     private static string OpenDesktop(byte[]? png)

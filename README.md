@@ -34,9 +34,11 @@ The app remembers your choice. You can change it from **Open ChatGPT in** at any
 
 | Destination | What happens |
 | --- | --- |
-| **System browser (default)** | Windows opens a new ChatGPT link in your regular browser. On supported Edge or Chrome installations the app checks the new tab, enters the question, pastes the screenshot, and clicks Send once when it can verify the attachment and button. If it cannot verify the controls, use the copy buttons. |
+| **System browser (default)** | Windows opens a fresh ChatGPT tab in your default browser. In Brave, Firefox, Chrome and Edge, the app checks that the chat is empty, enters your prompt, pastes the screenshot and clicks Send once when the attachment is ready. |
 | **Built-in browser** | Opens a separate browser window with its own ChatGPT sign-in. The app checks the new chat, attaches the image, and submits the prompt without using the Windows clipboard. The built-in browser only starts when you use this choice. |
 | **ChatGPT desktop (manual)** | Appears when Windows can identify a supported ChatGPT installation. The app opens ChatGPT. Start a new chat yourself, then use **Copy image** and **Copy prompt**. No automatic paste or send is attempted. |
+
+Sign in to ChatGPT in your default browser before capturing. A new tab opens even if ChatGPT is already open so your existing conversation stays untouched. Leave the new tab in front without typing, switching tabs or using the clipboard until the transfer finishes. You can keep using your usual browser sign-in.
 
 ### Capture a screen area on Windows
 
@@ -69,7 +71,7 @@ Check whether anything has already been sent or entered. In an empty chat, selec
 
 Only share content you are allowed to send. Uploading can start before Send is clicked. On Windows, the automatic system browser link contains a random tab identifier. It carries no prompt or image. The app uses Windows accessibility controls to check the browser and composer. It does not read sign-in credentials.
 
-On Windows, automatic image paste replaces the clipboard. The app asks Windows to exclude that paste from history and cloud sync, then tries to clear it if unchanged. Manual copying can leave content in clipboard history. The app keeps its preview in memory. ChatGPT, your browser, or clipboard managers may retain their own data.
+On Windows, automatic paste in your system browser replaces the clipboard with the prompt and then the image. The app asks Windows to exclude both from history and cloud sync, then tries to clear its last item if unchanged. Manual copying can leave content in clipboard history. The app keeps its preview in memory. ChatGPT, your browser, or clipboard managers may retain their own data.
 
 Linux settings are in `~/.config/ScreenToPrompt` or your chosen XDG configuration directory. Windows settings are under `%LOCALAPPDATA%\ScreenToPrompt`. If the new folder does not exist, upgrades reuse `ScreenToBotCheck` or, on older installations, `ScreenshotToChat` so saved prompts, destinations, and browser sign-ins stay in place. The optional built-in browser keeps a separate profile there. Closing the main window closes built-in chats. External browser and desktop windows stay open.
 
@@ -79,7 +81,7 @@ Linux settings are in `~/.config/ScreenToPrompt` or your chosen XDG configuratio
 
 - Windows 11 x64.
 - Internet access and a ChatGPT account with image uploads available.
-- A default browser. Automatic paste and send require a supported Edge or Chrome installation under Program Files and recognizable English controls. Other browsers use manual paste.
+- A default browser. Automatic paste and send require a standard installation of Brave, Firefox, Chrome or Edge under Program Files or Program Files (x86) and recognizable English controls. Other browsers use manual paste.
 - Microsoft Edge WebView2 Runtime only for the built-in browser.
 
 ### Linux
@@ -101,7 +103,7 @@ These are development builds. There is no published release yet. Both packages i
 - **The Windows capture button is disabled.** Choose an area, check that a new preview appears, and enter a question. If the display layout or scaling changes, select the area again. Nothing is sent when these checks fail.
 - **A Windows shortcut does nothing.** Keep the app open and use the buttons if another program owns a shortcut.
 - **The picture shows the wrong content.** Put the content back inside the selected rectangle or choose a new area. Some protected video or secure windows may appear blank.
-- **Automatic sending stops.** Check the new tab first. Sign-in screens, restored drafts, redirects, changes to the website, or a change of focus can interrupt the transfer. Use the copy buttons to finish manually and avoid duplicate messages.
+- **Automatic sending stops.** Check the new tab first. Sign-in screens, restored drafts, redirects, changes to the website or a change of focus can interrupt the transfer. If the message already went through, stop there. Otherwise use **Copy image** or **Copy prompt** only for what is missing. The app never retries Send.
 - **ChatGPT desktop is missing on Windows.** Use System browser if Windows cannot identify a supported ChatGPT app.
 - **The built-in window fails to open.** Use your system browser or repair the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
 

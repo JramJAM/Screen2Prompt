@@ -17,6 +17,7 @@ internal static class BrowserTests
     {
         private readonly Queue<PageState> queue = new(states);
         internal string Calls = "";
+        public string? Problem { get; init; }
         public PageState Check(string expected)
         {
             Require(expected == (Calls.Length == 0 ? "" : Prompt), "Unexpected prompt state");
@@ -97,6 +98,15 @@ internal static class BrowserTests
 
         const PageState empty = PageState.Empty, ready = PageState.Ready, blocked = PageState.Blocked;
         await Scenario("PIS", PageState.Waiting, empty, empty, empty, PageState.Uploading, ready, ready);
+        const PageState pending = PageState.PendingPrompt;
+        await Scenario("PIS", empty, empty, pending, pending, empty, PageState.Uploading, ready, ready);
+        await Scenario("P", empty, empty, pending, pending, pending, pending, pending, pending, empty);
+        await Scenario("PI", empty, empty, empty, pending, ready, ready);
+        await Scenario("PI", empty, empty, empty, PageState.Uploading, blocked);
+        await Scenario("PI", empty, empty, empty, ready, PageState.Uploading);
+        var draft = new Fixture(blocked) { Problem = "Existing draft." };
+        string advice = await BrowserHandoff.Transfer(draft, Prompt, Sample, CancellationToken.None, 0);
+        Require(draft.Calls == "" && advice == draft.Problem + " " + BrowserHandoff.Manual, "Missing stop reason");
         await Scenario("", blocked);
         await Scenario("", empty, blocked);
         await Scenario("", ready);

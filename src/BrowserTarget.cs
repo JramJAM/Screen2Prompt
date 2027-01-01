@@ -15,21 +15,68 @@ internal sealed class BrowserTarget(string url, Dispatcher ui, CancellationToken
     private AutomationElement? document, editor, addressBar;
     private InvokePattern? submit;
     private uint clipboard;
-    private static readonly string[] Editors = ["prompt-textarea", "mobile-composer-prompt"];
+    internal enum Browser { Unsupported, Chromium, Brave, Firefox }
 
-    private static bool TrustedProcess(int pid)
+    public string? Problem { get; private set; }
+    private bool promptAttempted, imageAttempted, submitted;
+
+    internal static Browser Identify(string? file)
     {
-        using var process = Process.GetProcessById(pid);
-        string? file = process.MainModule?.FileName;
-        if (file == null) return false;
+        if (string.IsNullOrEmpty(file)) return Browser.Unsupported;
         foreach (var location in new[] { Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86 })
         {
             string root = Environment.GetFolderPath(location);
-            if (file.Equals(Path.Combine(root, @"Microsoft\Edge\Application\msedge.exe"), StringComparison.OrdinalIgnoreCase) ||
-                file.Equals(Path.Combine(root, @"Google\Chrome\Application\chrome.exe"), StringComparison.OrdinalIgnoreCase))
-                return true;
+            if (root.Length == 0) continue;
+            bool Matches(string relative) => file.Equals(Path.Combine(root, relative), StringComparison.OrdinalIgnoreCase);
+            if (Matches(@"Microsoft\Edge\Application\msedge.exe") || Matches(@"Google\Chrome\Application\chrome.exe"))
+                return Browser.Chromium;
+            if (Matches(@"BraveSoftware\Brave-Browser\Application\brave.exe")) return Browser.Brave;
+            if (Matches(@"Mozilla Firefox\firefox.exe")) return Browser.Firefox;
+        }
+        return Browser.Unsupported;
+    }
+
+    private static bool RichEditor(string classes) => classes.Split(' ').Contains("ProseMirror", StringComparer.Ordinal);
+
+    internal static string EditorText(string text, string classes)
+    {
+        // A single empty ProseMirror paragraph (<p><br></p>) can expose one line break.
+        text = text.ReplaceLineEndings("\n");
+        return text == "\n" && RichEditor(classes) ? "" : text;
+    }
+
+    internal static bool EditorMatches(string id, string classes) =>
+        id is "prompt-textarea" or "mobile-composer-prompt" ||
+        (id.Length == 0 && RichEditor(classes));
+
+    private PageState Stop(string reason, PageState state = PageState.Blocked)
+    {
+        Problem = reason;
+        return state;
+    }
+
+    private PageState Wait(string reason) => Stop(reason, window == 0 ? PageState.Waiting : PageState.Blocked);
+
+    private static bool InBrowserChrome(AutomationElement control, AutomationElement root)
+    {
+        for (var parent = TreeWalker.RawViewWalker.GetParent(control); parent != null;
+             parent = TreeWalker.RawViewWalker.GetParent(parent))
+        {
+            if (parent.Current.ControlType == ControlType.Document) return false;
+            if (Automation.Compare(root, parent)) return true;
         }
         return false;
+    }
+
+    private static AutomationElement? FindForm(AutomationElement input, AutomationElement page)
+    {
+        for (var parent = TreeWalker.RawViewWalker.GetParent(input); parent != null;
+             parent = TreeWalker.RawViewWalker.GetParent(parent))
+        {
+            if (Automation.Compare(parent, page) || parent.Current.ControlType == ControlType.Document) break;
+            if (parent.Current.LocalizedControlType == "form") return parent;
+        }
+        return null;
     }
 
     private static string? Value(AutomationElement e) =>
@@ -44,52 +91,92 @@ internal sealed class BrowserTarget(string url, Dispatcher ui, CancellationToken
     {
         cancel.ThrowIfCancellationRequested();
         submit = null;
+        Problem = null;
         var hwnd = GetForegroundWindow();
-        if (window != 0 && window != hwnd) return PageState.Blocked;
-        if (hwnd == 0) return PageState.Waiting;
+        if (submitted || (window != 0 && window != hwnd)) return Stop("The active browser window changed.");
+        if (hwnd == 0) return Wait("Keep the new ChatGPT tab in front.");
         var root = AutomationElement.FromHandle(hwnd);
-        if (!TrustedProcess(root.Current.ProcessId)) return PageState.Waiting;
-        var address = Visible(root, new PropertyCondition(AutomationElement.ClassNameProperty, "OmniboxViewViews")).SingleOrDefault();
-        if (address == null || address.Current.HasKeyboardFocus) return PageState.Waiting;
-        if (Value(address) is not string link || (link != url && link != url["https://".Length..])) return PageState.Waiting;
+        using var process = Process.GetProcessById(root.Current.ProcessId);
+        var browser = Identify(process.MainModule?.FileName);
+        if (browser == Browser.Unsupported)
+            return Wait("Keep the new tab in front in Brave, Firefox, Chrome or Edge installed under Program Files.");
+
+        var addressCondition = browser switch
+        {
+            Browser.Brave => new PropertyCondition(AutomationElement.ClassNameProperty, "BraveOmniboxViewViews"),
+            Browser.Firefox => new PropertyCondition(AutomationElement.AutomationIdProperty, "urlbar-input"),
+            _ => new PropertyCondition(AutomationElement.ClassNameProperty, "OmniboxViewViews")
+        };
+        var bars = Visible(root, addressCondition).Where(e => InBrowserChrome(e, root)).ToArray();
+        if (bars.Length != 1 || bars[0].Current.HasKeyboardFocus)
+            return Wait("Could not verify the browser address bar. Leave the new tab active with the address bar unfocused.");
+        var address = bars[0];
+        if (addressBar != null && !Automation.Compare(addressBar, address)) return Stop("The browser address bar changed.");
+        if (!BrowserHandoff.AddressMatches(url, Value(address)))
+            return Wait("Could not verify the new ChatGPT address. Keep the original new tab open.");
         var docs = Visible(root, Role(ControlType.Document)).ToArray();
-        if (docs.Length != 1 || !BrowserHandoff.Match(url, Value(address), Value(docs[0]))) return PageState.Waiting;
+        if (docs.Length != 1 || !BrowserHandoff.Match(url, Value(address), Value(docs[0])))
+            return Wait("Could not verify the ChatGPT page. Keep the new tab visible and allow it to finish loading.");
         var page = docs[0];
-        if (document != null && !Automation.Compare(document, page)) return PageState.Blocked;
-        if (page.Current.AutomationId != "RootWebArea") return PageState.Blocked;
-        var fields = Visible(page, Role(ControlType.Edit)).Where(e => Editors.Contains(e.Current.AutomationId)).ToArray();
-        if (fields.Length != 1) return PageState.Waiting;
+        if (document != null && !Automation.Compare(document, page)) return Stop("The chat page changed.");
+        if (browser == Browser.Firefox ? page.Current.AutomationId.Length != 0 : page.Current.AutomationId != "RootWebArea")
+            return Stop("Could not verify the browser document.");
+
+        var fields = Visible(page, Role(ControlType.Edit))
+            .Where(e => EditorMatches(e.Current.AutomationId, e.Current.ClassName)).ToArray();
+        if (fields.Length != 1)
+            return Wait("Could not find one ChatGPT editor. Sign in and close any dialogs.");
         var input = fields[0];
-        if (editor != null && !Automation.Compare(editor, input)) return PageState.Blocked;
-        if (!input.Current.IsEnabled || input.Current.IsPassword ||
-            Value(input)?.ReplaceLineEndings("\n") != expected) return PageState.Blocked;
+        if (editor != null && !Automation.Compare(editor, input)) return Stop("The chat editor changed.");
+        if (!input.Current.IsEnabled || input.Current.IsPassword || Value(input) is not string text)
+            return Wait("The chat editor is unavailable. Check your sign-in.");
+        text = EditorText(text, input.Current.ClassName);
+        if (text != expected)
+        {
+            if (expected.Length > 0 && text.Length == 0 && !imageAttempted)
+                return Stop("The browser has not confirmed the prompt.", PageState.PendingPrompt);
+            return Stop("The chat already has a draft or its text changed. No text was overwritten.");
+        }
 
         var controls = Visible(page, new OrCondition(Role(ControlType.Button), Role(ControlType.ProgressBar),
             Role(ControlType.Window))).ToArray();
+        var form = FindForm(input, page);
+        if (form == null && input.Current.AutomationId.Length == 0)
+            return Wait("Could not verify the chat form. Check that ChatGPT is using English controls.");
         int attachments = 0, senders = 0;
         bool uploading = false, attachAction = false;
         foreach (var item in controls)
         {
             var info = item.Current;
             string name = info.Name;
-            if (info.ControlType == ControlType.Window || name is "Log in" or "Sign up" or "Sign up for free" or "Copy response"
-                || name.StartsWith("Edit message", StringComparison.OrdinalIgnoreCase)
-                || info.AutomationId.StartsWith("conversation-turn-", StringComparison.Ordinal)) return PageState.Blocked;
+            if (info.ControlType == ControlType.Window || name is "Log in" or "Sign up" or "Sign up for free")
+                return Stop("Sign in to ChatGPT and close any dialogs before capturing.");
+            if (name == "Copy response" || name.StartsWith("Edit message", StringComparison.OrdinalIgnoreCase)
+                || info.AutomationId.StartsWith("conversation-turn-", StringComparison.Ordinal))
+                return Stop("The tab already contains a conversation.");
             if (info.ControlType == ControlType.ProgressBar) uploading = true;
             if (info.ControlType != ControlType.Button) continue;
-            if (name is "Add files and more" or "Attach files" or "Add photos & files" or "Upload files") attachAction = true;
-            if (name.StartsWith("Remove attachment", StringComparison.OrdinalIgnoreCase) ||
+            bool add = name is "Add files and more" or "Attach files" or "Add photos & files" or "Upload files";
+            bool remove = name.StartsWith("Remove attachment", StringComparison.OrdinalIgnoreCase) ||
                 name.StartsWith("Remove image", StringComparison.OrdinalIgnoreCase) ||
-                name.StartsWith("Remove file", StringComparison.OrdinalIgnoreCase)) attachments++;
-            if (name is "Send message" or "Send prompt" or "Send")
+                name.StartsWith("Remove file", StringComparison.OrdinalIgnoreCase) || name == "Remove";
+            bool send = name is "Send message" or "Send prompt" or "Send";
+            if (!add && !remove && !send) continue;
+            if (form != null && (FindForm(item, page) is not { } owner || !Automation.Compare(form, owner)))
+                return Stop("Found a chat action outside the active composer.");
+            if (add) attachAction = true;
+            if (remove) attachments++;
+            if (send)
             {
                 senders++;
                 if (info.IsEnabled && item.TryGetCurrentPattern(InvokePattern.Pattern, out var action))
                     submit = (InvokePattern)action;
             }
         }
-        if (!attachAction) return PageState.Waiting;
-        if (attachments > 1 || senders > 1 || GetForegroundWindow() != hwnd) return PageState.Blocked;
+        if (!attachAction) return Wait("Could not verify ChatGPT's attachment controls. Check sign-in and site language.");
+        if (attachments > 1 || senders > 1 || (expected.Length == 0 && attachments != 0))
+            return Stop("The chat has an existing attachment or ambiguous controls.");
+        if (GetForegroundWindow() != hwnd) return Stop("The browser lost focus.");
         window = hwnd;
         addressBar = address;
         document = page;
@@ -101,10 +188,16 @@ internal sealed class BrowserTarget(string url, Dispatcher ui, CancellationToken
 
     public bool SetPrompt(string prompt)
     {
-        if (Check("") != PageState.Empty || editor == null) return false;
+        if (promptAttempted || Check("") != PageState.Empty || editor == null) return false;
+        promptAttempted = true;
         editor.SetFocus();
-        if (Check("") != PageState.Empty || !Focused() ||
-            !editor.TryGetCurrentPattern(ValuePattern.Pattern, out var pattern)) return false;
+        if (Check("") != PageState.Empty || !Focused()) return false;
+        // Chromium SetValue can change visible text without firing the input event
+        // used by the rich-text editor. A single plain-text paste updates both.
+        if (RichEditor(editor.Current.ClassName))
+            return PasteOnce("", data => data.SetText(prompt, TextDataFormat.UnicodeText));
+        if (!editor.TryGetCurrentPattern(ValuePattern.Pattern, out var pattern) ||
+            ((ValuePattern)pattern).Current.IsReadOnly) return false;
         ((ValuePattern)pattern).SetValue(prompt);
         return true;
     }
@@ -115,24 +208,35 @@ internal sealed class BrowserTarget(string url, Dispatcher ui, CancellationToken
 
     public bool PasteImage(string prompt, byte[] image)
     {
-        if (Check(prompt) != PageState.Empty || !Focused()) return false;
-        ui.Invoke(() =>
+        if (imageAttempted || Check(prompt) != PageState.Empty || !Focused()) return false;
+        imageAttempted = true;
+        return PasteOnce(prompt, data =>
+        {
+            using var stream = new MemoryStream(image);
+            data.SetImage(BitmapFrame.Create(stream, BitmapCreateOptions.None, BitmapCacheOption.OnLoad));
+        });
+    }
+
+    private bool PasteOnce(string expected, Action<DataObject> populate)
+    {
+        uint previous = clipboard;
+        clipboard = ui.Invoke(() =>
         {
             cancel.ThrowIfCancellationRequested();
-            using var stream = new MemoryStream(image);
             var data = new DataObject();
-            data.SetImage(BitmapFrame.Create(stream, BitmapCreateOptions.None, BitmapCacheOption.OnLoad));
+            populate(data);
             data.SetData("ExcludeClipboardContentFromMonitorProcessing", new MemoryStream([1, 0, 0, 0]));
             data.SetData("CanIncludeInClipboardHistory", new MemoryStream([0, 0, 0, 0]));
             data.SetData("CanUploadToCloudClipboard", new MemoryStream([0, 0, 0, 0]));
+            if (previous != 0 && previous != GetClipboardSequenceNumber()) return 0u;
             Clipboard.SetDataObject(data, true);
-            clipboard = GetClipboardSequenceNumber();
+            return GetClipboardSequenceNumber();
         });
-        if (Check(prompt) != PageState.Empty || !Focused() || clipboard == 0 ||
+        if (clipboard == 0 || Check(expected) != PageState.Empty || !Focused() ||
             GetClipboardSequenceNumber() != clipboard) return false;
         foreach (int key in new[] { 0x10, 0x11, 0x12, 0x5b, 0x5c, 0x56 })
             if (GetAsyncKeyState(key) < 0) return false;
-        // One paste only. Submission uses a specific UIA button, never Enter.
+        // One paste per item. Submission uses a specific UIA button, never Enter.
         KeyInput[] keys = [new(0x11, 0), new(0x56, 0), new(0x56, 2), new(0x11, 2)];
         return GetForegroundWindow() == window && !cancel.IsCancellationRequested && GetClipboardSequenceNumber() == clipboard &&
             SendInput(4, keys, Marshal.SizeOf<KeyInput>()) == 4;
@@ -141,6 +245,7 @@ internal sealed class BrowserTarget(string url, Dispatcher ui, CancellationToken
     public bool Send(string prompt)
     {
         if (Check(prompt) != PageState.Ready || submit == null || !Focused()) return false;
+        submitted = true;
         submit.Invoke();
         return true;
     }
