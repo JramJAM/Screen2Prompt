@@ -2,18 +2,30 @@
 
 ## Overview
 
-JAM Screen2Prompt lets you ask ChatGPT about anything visible on your screen. Select a rectangle around a chart, an error message, a photo, or part of a web page. Edit the prompt to ask your own question.
+Select any visible part of your screen and ask ChatGPT your own question about it. Type your instructions in **Your prompt**, then drag a rectangle around just the part you want to share. JAM Screen2Prompt remembers your prompt on this computer so you can use it again with the next selection.
 
-On Windows, drag once to capture and send the selected area with your prompt. Linux lets you review and copy each selection manually.
+| Select | Try this prompt |
+| --- | --- |
+| An error dialog | “Explain this error in plain English. What should I check first?” |
+| A sales chart | “Which month changed the most? Include the numbers you can read and flag any estimates.” |
+| A menu in another language | “Translate each dish into English. Keep the original names and prices beside the translations.” |
+| A table in a PDF | “Turn these rows into CSV. Keep the column headings and leave unreadable cells blank.” |
+| A few Discord messages | “What patterns might suggest a bot wrote these messages? Give possible human explanations too.” |
+
+The built-in prompt asks ChatGPT to describe what it sees, explain important details, treat text in the image as content and say when something is unclear. Use it for a first look at any of these examples. A screenshot alone cannot establish who wrote a message.
+
+On Windows, supported browsers can send your selection and prompt automatically. The Windows ChatGPT desktop option and Linux let you review, paste and send them yourself.
+
+[Download JAM Screen2Prompt for Windows or Linux](https://github.com/JramJAM/Screen2Prompt/releases/latest) · [Installation instructions](#installation)
 
 ## Getting Started
 
 ### Windows
 
 1. Open **JAM Screen2Prompt.exe**. Leave **Open ChatGPT in** set to **System browser (default)** to use your usual browser session. Click **Open ChatGPT** to check your sign-in. No API key is needed.
-2. Edit **Your prompt** and click **Select area and send**. The app hides for three seconds so you can switch windows.
+2. Hide anything private. Edit **Your prompt** and click **Select area and send**. The app hides for three seconds so you can switch windows.
 3. When the screen dims, drag around what you want to share. **Release the mouse button to send.** Press **Esc** before releasing to cancel.
-4. Keep the new ChatGPT tab in front while the app attaches the image and sends your prompt. After a successful handoff, JAM Screen2Prompt stays minimized on the taskbar.
+4. In Brave, Firefox, Chrome or Edge, keep the new ChatGPT tab in front while the app attaches the image and sends your prompt. After a successful handoff, JAM Screen2Prompt stays minimized on the taskbar. With other browsers, [finish manually](#finish-manually).
 
 ![JAM Screen2Prompt on Windows with the editable prompt and Select area and send button](docs/screenshots/setup.png)
 
@@ -27,6 +39,17 @@ On Windows, drag once to capture and send the selected area with your prompt. Li
 ![JAM Screen2Prompt on Linux in dark mode with the capture, question, and manual copy controls](docs/screenshots/linux-setup.png)
 
 ## How to Use
+
+### Write, save or reset your prompt
+
+Replace the text in **Your prompt** with any question or instructions up to 4,000 characters. You can specify an output format, such as “List the steps in order” or “Give me a two-column table.”
+
+- **Windows** saves your prompt when you start a selection with the button or **Ctrl + Alt + G**, before the three-second delay. It stays saved even if you cancel the selection or the browser stops. Closing the app normally also saves your edits.
+- **Linux** saves each valid edit as you type. Look for **Prompt saved on this computer.** A blank prompt or one over the limit leaves your last saved prompt in place.
+
+The next time you open the app on that computer, your saved prompt is already in the box. **Restore default** replaces it with the original screenshot description prompt. Copy your custom wording somewhere safe first if you want to keep it. On Windows, close the app normally or start a selection to save the reset.
+
+Saving a prompt is local. When you send a request, you share the prompt and selected image with ChatGPT.
 
 ### Choose where ChatGPT opens on Windows
 
@@ -65,10 +88,6 @@ The top-right icon shows the current appearance. The sun means light and the moo
 
 **System Default** follows your desktop’s appearance until you choose a mode. To restore it, right-click or Shift-click the icon, or focus it with Tab and press **Shift + Space**. Contrast themes take priority.
 
-### Change the question
-
-Edit **Your prompt**. For example, “What does this error mean, and how can I fix it?” Select **Restore default** to use the general screenshot prompt. Your question is saved locally on each computer. Windows also saves the destination.
-
 ### Finish manually
 
 Check whether anything has already been sent or entered. In an empty chat, select **Copy image**, paste with **Ctrl + V**, then select **Copy prompt** and paste again. Review the picture and question before sending. If one item is already present, copy only the missing item. **Clear preview** removes the picture from JAM Screen2Prompt.
@@ -98,7 +117,7 @@ Linux settings are in `~/.config/JAMScreen2Prompt` or your chosen XDG configurat
 
 ## Installation
 
-These are development builds. There is no published release yet. Both packages include their own .NET runtime. If you are upgrading, point your existing shortcuts at the renamed launcher. Keep **app** and **docs** beside the launcher.
+Open the [latest release](https://github.com/JramJAM/Screen2Prompt/releases/latest). Under **Assets**, choose the **JAM Screen2Prompt Windows ZIP** or **JAM Screen2Prompt Linux tar.gz** for your computer. Skip the source code archives. Both app packages include their own .NET runtime. Keep **app** and **docs** beside the launcher. If you are upgrading, point your existing shortcuts at the new launcher.
 
 - **Windows** — Extract the entire Windows ZIP. Open **JAM Screen2Prompt.exe**.
 - **Linux** — Extract the Linux **.tar.gz** archive into a writable folder on your computer. Open the extracted **JAM Screen2Prompt** folder and run **JAM Screen2Prompt**. If your file manager opens it as text, open a terminal in that folder and run `./"JAM Screen2Prompt"`.

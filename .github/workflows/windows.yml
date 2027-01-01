@@ -261,6 +261,23 @@ jobs:
           }
           verify_downloads true
           test "$(gh api "$repo/commits/$tag" --jq .sha)" = "$GITHUB_SHA"
-          notes=$(printf 'Commit %s\n\nSHA-256\n\n* Windows ZIP `%s`\n* Linux tar.gz `%s`' "$GITHUB_SHA" "$WINDOWS_SHA" "$LINUX_SHA")
+          notes=$(
+            cat <<'NOTES'
+          ## JAM Screen2Prompt
+
+          Select any visible area of your screen and ask ChatGPT a question in your own words. Try “What should I check first to fix this error?”, “Translate this menu and keep the prices” or “Turn this table into CSV.”
+
+          Edit **Your prompt** to reuse your own instructions. Windows saves them when you start selecting or close the app. Linux saves valid edits as you type. The prompt stays on this computer between sessions. **Restore default** brings back the general screenshot description prompt. For Discord messages, you could ask what patterns suggest automation and what else might explain them. A screenshot alone cannot prove a bot wrote a message.
+
+          ### Choose a download under Assets
+
+          - **Windows 11 x64** — Extract the Windows ZIP and open **JAM Screen2Prompt.exe**. With a supported Brave, Firefox, Chrome or Edge installation or the built-in browser, click **Select area and send**, switch windows during the three-second delay and drag. **Releasing the mouse starts automatic sending.** Press **Esc** before release to cancel. The ChatGPT desktop option uses manual paste and send.
+          - **Linux x64** — Extract the Linux tar.gz and run **JAM Screen2Prompt**. Select an area on X11 or Wayland, or open a PNG. Review the crop, copy the image and prompt into a new browser chat and send it yourself.
+
+          Hide private details before you select. Sending shares your chosen image and prompt with ChatGPT. Keep the extracted folder together.
+          NOTES
+            printf '\n[Read the illustrated manual](https://github.com/%s/blob/%s/README.md)\n' "$GITHUB_REPOSITORY" "$tag"
+            printf '\n### SHA-256\n\n* `JAM Screen2Prompt-Windows-%s.zip` — `%s`\n* `JAM Screen2Prompt-Linux-%s.tar.gz` — `%s`\n\nCommit `%s`' "$tag" "$WINDOWS_SHA" "$tag" "$LINUX_SHA" "$GITHUB_SHA"
+          )
           gh api --method PATCH "$release" -F draft=false -f body="$notes" --silent
           verify_downloads false
