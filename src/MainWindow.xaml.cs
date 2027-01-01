@@ -7,6 +7,16 @@ using System.Windows.Media.Imaging;
 
 namespace JAMScreen2Prompt;
 
+// Keep a long prompt or a large bitmap from expanding the page inside the outer scroller.
+public sealed class WorkspaceView : Decorator
+{
+    protected override Size MeasureOverride(Size constraint)
+    {
+        Child.Measure(new Size(constraint.Width, MinHeight));
+        return new Size(0, MinHeight);
+    }
+}
+
 public partial class MainWindow : Window
 {
     private const int CaptureKey = 1;
@@ -29,9 +39,8 @@ public partial class MainWindow : Window
         this.folder = folder;
         this.isolated = isolated;
         InitializeComponent();
-        // Fit the initial content only. Later previews and edits scroll within the user's window.
-        MaxHeight = Math.Max(MinHeight, Math.Floor(SystemParameters.WorkArea.Height * 0.9));
-        Loaded += FinishStartupSizing;
+        Width = Math.Clamp(Math.Floor(SystemParameters.WorkArea.Width * 0.95), MinWidth, Width);
+        Height = Math.Clamp(Math.Floor(SystemParameters.WorkArea.Height * 0.9), MinHeight, Height);
         WatchCorner();
         var choices = new List<Choice>
         {
@@ -77,12 +86,24 @@ public partial class MainWindow : Window
         };
     }
 
-    private void FinishStartupSizing(object sender, RoutedEventArgs e)
+    private void LayoutChanged(object sender, SizeChangedEventArgs e)
     {
-        Loaded -= FinishStartupSizing;
-        Height = ActualHeight;
-        SizeToContent = SizeToContent.Manual;
-        ClearValue(MaxHeightProperty);
+        if (e.WidthChanged) ArrangeWorkspace();
+    }
+
+    private void ArrangeWorkspace()
+    {
+        bool narrow = Controls.ActualWidth < 740;
+        bool preview = Fallback.Visibility == Visibility.Visible;
+        bool stack = narrow && preview;
+        DestinationLabel.Visibility = narrow ? Visibility.Collapsed : Visibility.Visible;
+        DockPanel.SetDock(CaptureActions, narrow ? Dock.Bottom : Dock.Right);
+        CaptureActions.Margin = narrow ? new Thickness(0, 12, 0, 0) : new Thickness(22, 0, 0, 0);
+        ImageColumn.Width = preview && !stack ? new GridLength(1.2, GridUnitType.Star) : new GridLength(0);
+        EditorRow.Height = stack ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+        Grid.SetColumnSpan(Fallback, stack ? 2 : 1);
+        Grid.SetRow(Editor, stack ? 1 : 0);
+        Fallback.Margin = stack ? new Thickness(0, 0, 0, 18) : new Thickness(0, 0, 22, 0);
     }
 
     private void TargetChanged(object sender, SelectionChangedEventArgs e)
@@ -100,15 +121,17 @@ public partial class MainWindow : Window
             Destination.BuiltIn => "Uses a separate sign-in here. Automatically attaches and sends in a verified new chat.",
             _ => "Brave, Firefox, Chrome and Edge can send automatically after checks. Other browsers use manual paste."
         };
+        ModeTitle.Text = manual ? "Finish in ChatGPT" : "Before you select";
         Notice.Text = Selected switch
         {
-            Destination.Desktop => "Review the capture, then use Copy image and Copy prompt below.",
+            Destination.Desktop => "Paste the image, then the prompt into a new chat. Review both before sending.",
             Destination.BuiltIn => "Check what’s visible. The selected area and prompt go to a new ChatGPT chat.",
             _ => "Release to send what’s inside the rectangle. Automatic paste replaces your clipboard. Keep the new tab in front."
         };
         Send.Content = manual ? "Select area and open ChatGPT" : "Select area and send";
         Shortcut.Text = "Selection starts in 3 seconds" + (sendKey ? "   ·   Ctrl + Alt + G" : "   ·   Shortcut unavailable");
         Send.IsEnabled = !string.IsNullOrWhiteSpace(Prompt.Text);
+        Counter.Text = $"{Prompt.Text.Length:N0} / {Prompt.MaxLength:N0}";
     }
 
     private nint Hotkey(nint hwnd, int msg, nint id, nint value, ref bool handled)
@@ -270,7 +293,7 @@ public partial class MainWindow : Window
     {
         DesktopChat.Open();
         return png == null ? "Opened the installed ChatGPT app." :
-            "Start a new chat in the desktop app. Copy and paste the image first, then the prompt. Nothing was sent.";
+            "Capture ready. Nothing was sent.";
     }
 
     private async Task<string> OpenBuiltIn(byte[]? png)
@@ -289,6 +312,7 @@ public partial class MainWindow : Window
         using var stream = new MemoryStream(png);
         Preview.Source = BitmapFrame.Create(stream, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
         Fallback.Visibility = Visibility.Visible;
+        ArrangeWorkspace();
         _ = Dispatcher.InvokeAsync(() => Fallback.BringIntoView(), System.Windows.Threading.DispatcherPriority.Loaded);
     }
 
@@ -298,6 +322,7 @@ public partial class MainWindow : Window
     {
         Preview.Source = null;
         Fallback.Visibility = Visibility.Collapsed;
+        ArrangeWorkspace();
     }
 
     private void CopyImage(object sender, RoutedEventArgs e) => Copy(() => Clipboard.SetImage((BitmapSource)Preview.Source));

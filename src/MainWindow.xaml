@@ -1,90 +1,143 @@
 <Window x:Class="JAMScreen2Prompt.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="JAM Screen2Prompt" Width="620" SizeToContent="Height" MinWidth="440" MinHeight="440"
+        xmlns:local="clr-namespace:JAMScreen2Prompt"
+        Title="JAM Screen2Prompt" Width="940" Height="600" MinWidth="440" MinHeight="440"
         WindowStartupLocation="CenterScreen" UseLayoutRounding="True" FontSize="14">
     <Window.Resources>
-        <Style x:Key="Card" TargetType="Border">
+        <Style x:Key="Band" TargetType="Border">
             <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}"/>
-            <Setter Property="CornerRadius" Value="10"/>
-            <Setter Property="Padding" Value="17,10"/>
-            <Setter Property="Margin" Value="0,0,0,10"/>
-            <Setter Property="BorderBrush" Value="#26858585"/>
-            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource DividerStrokeColorDefaultBrush}"/>
+            <Setter Property="Padding" Value="22,14"/>
         </Style>
         <Style x:Key="Heading" TargetType="TextBlock">
-            <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="FontSize" Value="16"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="CopyAction" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="HorizontalAlignment" Value="Left"/>
+            <Setter Property="Padding" Value="14,7"/>
+            <Setter Property="Margin" Value="0,14,0,0"/>
+        </Style>
+        <Style x:Key="Glyph" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets"/>
+            <Setter Property="Margin" Value="0,0,9,0"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
     </Window.Resources>
-    <ScrollViewer x:Name="Surface" Background="{DynamicResource ApplicationBackgroundBrush}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Margin="24,14,24,14">
-            <DockPanel Margin="0,0,0,12">
-                <Border Background="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}" Width="44" Height="44"
-                        CornerRadius="12" Margin="0,0,14,0">
-                    <Path Data="M1 8 V3 Q1 1 3 1 H8 M16 1 H21 Q23 1 23 3 V8 M23 16 V21 Q23 23 21 23 H16 M8 23 H3 Q1 23 1 21 V16 M6 6 H18 V15 H13 L9 18 V15 H6 Z"
-                          Stroke="{DynamicResource {x:Static SystemColors.HighlightTextBrushKey}}" StrokeThickness="1.7"
-                          StrokeLineJoin="Round" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                </Border>
-                <Button x:Name="AppearanceButton" DockPanel.Dock="Right" VerticalAlignment="Center"
-                        Click="ToggleAppearance" PreviewMouseRightButtonDown="ResetAppearance"
-                        FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" Width="32" Height="32"
-                        Margin="8,0,0,0" Padding="0" AutomationProperties.Name="App appearance"/>
+    <ScrollViewer x:Name="Surface" Background="{DynamicResource ApplicationBackgroundBrush}"
+                  VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <Grid x:Name="Controls" MinHeight="{Binding ViewportHeight, ElementName=Surface}" SizeChanged="LayoutChanged">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <Border Style="{StaticResource Band}" BorderThickness="0,0,0,1">
                 <StackPanel>
-                    <TextBlock Text="JAM Screen2Prompt" FontSize="25" FontWeight="SemiBold"/>
-                    <TextBlock Text="Ask ChatGPT about anything on your screen" TextWrapping="Wrap" Opacity=".82"/>
-                </StackPanel>
-            </DockPanel>
-            <StackPanel x:Name="Controls">
-                <Border Style="{StaticResource Card}">
-                    <StackPanel>
-                        <TextBlock Style="{StaticResource Heading}" Text="Open ChatGPT in"/>
-                        <DockPanel Margin="0,9,0,8">
-                            <Button DockPanel.Dock="Right" Content="Open ChatGPT" Click="OpenChat" Margin="10,0,0,0"/>
+                    <DockPanel>
+                        <Border Background="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}"
+                                Width="34" Height="34" CornerRadius="8" Margin="0,0,12,0">
+                            <Path Data="M1 8 V3 Q1 1 3 1 H8 M16 1 H21 Q23 1 23 3 V8 M23 16 V21 Q23 23 21 23 H16 M8 23 H3 Q1 23 1 21 V16 M6 6 H18 V15 H13 L9 18 V15 H6 Z"
+                                  Stroke="{DynamicResource {x:Static SystemColors.HighlightTextBrushKey}}" StrokeThickness="1.7"
+                                  StrokeLineJoin="Round" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <Button x:Name="AppearanceButton" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                Click="ToggleAppearance" PreviewMouseRightButtonDown="ResetAppearance"
+                                FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" Width="34" Height="34"
+                                Margin="8,0,0,0" Padding="0" AutomationProperties.Name="App appearance"/>
+                        <TextBlock x:Name="DestinationLabel" Text="Open ChatGPT in" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                        <WrapPanel VerticalAlignment="Center">
                             <ComboBox x:Name="DestinationPicker" AutomationProperties.Name="Open ChatGPT in"
-                                      HorizontalAlignment="Stretch" SelectionChanged="TargetChanged"/>
-                        </DockPanel>
-                        <TextBlock x:Name="TargetDescription" TextWrapping="Wrap" Opacity=".85"/>
-                    </StackPanel>
-                </Border>
-                <Border Style="{StaticResource Card}">
-                    <StackPanel>
-                        <DockPanel Margin="0,0,0,9">
-                            <Button DockPanel.Dock="Right" Content="Restore default" Click="ResetPrompt"/>
-                            <TextBlock Style="{StaticResource Heading}" Text="Your prompt"/>
-                        </DockPanel>
+                                      Width="255" SelectionChanged="TargetChanged" Margin="0,3,10,3"/>
+                            <Button Click="OpenChat" AutomationProperties.Name="Open ChatGPT" Margin="0,3">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Style="{StaticResource Glyph}" Text="&#xE8A7;"/>
+                                    <TextBlock Text="Open ChatGPT"/>
+                                </StackPanel>
+                            </Button>
+                        </WrapPanel>
+                    </DockPanel>
+                    <TextBlock x:Name="TargetDescription" TextWrapping="Wrap" Margin="0,7,0,0"/>
+                </StackPanel>
+            </Border>
+            <Grid x:Name="Workspace" Grid.Row="1" Margin="22,16,22,20">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition x:Name="ImageColumn" Width="0"/>
+                    <ColumnDefinition/>
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition/>
+                    <RowDefinition x:Name="EditorRow" Height="0"/>
+                </Grid.RowDefinitions>
+                <DockPanel x:Name="Fallback" Visibility="Collapsed">
+                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                        <Button x:Name="ClearButton" DockPanel.Dock="Right" Content="Clear preview" Click="ClearPreview"/>
+                        <TextBlock Style="{StaticResource Heading}" Text="Screen selection"/>
+                    </DockPanel>
+                    <Button DockPanel.Dock="Bottom" Style="{StaticResource CopyAction}" Click="CopyImage" AutomationProperties.Name="Copy image">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Glyph}" Text="&#xEB9F;"/>
+                            <TextBlock Text="Copy image"/>
+                        </StackPanel>
+                    </Button>
+                    <Border Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" Padding="12"
+                            BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="6">
+                        <local:WorkspaceView MinHeight="170">
+                            <Image x:Name="Preview" Stretch="Uniform" AutomationProperties.Name="Last screen capture"
+                                   RenderOptions.BitmapScalingMode="HighQuality"/>
+                        </local:WorkspaceView>
+                    </Border>
+                </DockPanel>
+                <DockPanel x:Name="Editor" Grid.Column="1">
+                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                        <Button DockPanel.Dock="Right" Content="Restore default" Click="ResetPrompt"/>
+                        <TextBlock Style="{StaticResource Heading}" Text="Your prompt"/>
+                    </DockPanel>
+                    <DockPanel DockPanel.Dock="Bottom" LastChildFill="False">
+                        <Button x:Name="CopyPromptButton" Style="{StaticResource CopyAction}" Click="CopyPrompt"
+                                AutomationProperties.Name="Copy prompt" Visibility="{Binding Visibility, ElementName=Fallback}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Style="{StaticResource Glyph}" Text="&#xE8C8;"/>
+                                <TextBlock Text="Copy prompt"/>
+                            </StackPanel>
+                        </Button>
+                        <TextBlock x:Name="Counter" DockPanel.Dock="Right" FontSize="13" VerticalAlignment="Center" Margin="0,14,0,0"/>
+                    </DockPanel>
+                    <local:WorkspaceView MinHeight="196">
                         <TextBox x:Name="Prompt" AutomationProperties.Name="Your prompt" MaxLength="4000"
-                                 MinHeight="125" MaxHeight="200" Padding="10,8" AcceptsReturn="True"
+                                 FontSize="16" Padding="15,12" AcceptsReturn="True" VerticalContentAlignment="Top"
                                  TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" TextChanged="PromptChanged"/>
+                    </local:WorkspaceView>
+                </DockPanel>
+            </Grid>
+            <Border Grid.Row="2" Style="{StaticResource Band}" BorderThickness="0,1,0,0">
+                <DockPanel>
+                    <StackPanel x:Name="CaptureActions" DockPanel.Dock="Right">
+                        <Button x:Name="Send" Style="{DynamicResource AccentButtonStyle}" Click="SendClick"
+                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                Padding="16,10" FontSize="15" FontWeight="SemiBold" Content="Select area and send"/>
+                        <TextBlock x:Name="Shortcut" HorizontalAlignment="Center" Margin="0,6,0,0" FontSize="13" TextWrapping="Wrap"/>
                     </StackPanel>
-                </Border>
-                <TextBlock x:Name="Notice" Margin="2,4,0,12" TextWrapping="Wrap"/>
-                <Button x:Name="Send" Style="{DynamicResource AccentButtonStyle}" Click="SendClick" HorizontalAlignment="Stretch"
-                        HorizontalContentAlignment="Center" Padding="12,10" FontSize="16" FontWeight="SemiBold"
-                        Content="Select area and send"/>
-            </StackPanel>
-            <TextBlock x:Name="Shortcut" HorizontalAlignment="Center" Margin="0,9,0,0" TextWrapping="Wrap"/>
-            <TextBlock x:Name="Status" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite">
-                <TextBlock.Style>
-                    <Style TargetType="TextBlock">
-                        <Setter Property="Margin" Value="2,12,2,0"/>
-                        <Style.Triggers>
-                            <Trigger Property="Text" Value="">
-                                <Setter Property="Visibility" Value="Collapsed"/>
-                            </Trigger>
-                        </Style.Triggers>
-                    </Style>
-                </TextBlock.Style>
-            </TextBlock>
-            <StackPanel x:Name="Fallback" Visibility="Collapsed" Margin="0,12,0,0">
-                <Image x:Name="Preview" MaxHeight="150" Stretch="Uniform" AutomationProperties.Name="Last screen capture"/>
-                <WrapPanel Margin="0,10,0,0" HorizontalAlignment="Center">
-                    <Button Content="Copy image" Click="CopyImage"/>
-                    <Button Content="Copy prompt" Margin="8,0" Click="CopyPrompt"/>
-                    <Button Content="Clear preview" Click="ClearPreview"/>
-                </WrapPanel>
-            </StackPanel>
-        </StackPanel>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock x:Name="ModeTitle" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                        <TextBlock x:Name="Notice" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="Status" TextWrapping="Wrap" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Margin" Value="0,6,0,0"/>
+                                    <Style.Triggers>
+                                        <Trigger Property="Text" Value="">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+        </Grid>
     </ScrollViewer>
 </Window>

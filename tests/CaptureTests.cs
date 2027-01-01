@@ -104,6 +104,22 @@ internal static class CaptureTests
             if (pickerStarted < 2900 || timer.ElapsedMilliseconds - pickerStarted >= 2900 ||
                 reads != 1 || sends != 1 || window.Preview.Source == null)
                 throw new Exception("Expected one countdown, one read and one immediate mock handoff.");
+            window.Width = 940;
+            window.UpdateLayout();
+            if (!window.CopyPromptButton.IsVisible || window.Fallback.ActualWidth < 300 ||
+                window.Editor.TranslatePoint(new Point(), window.Workspace).X < window.Fallback.ActualWidth)
+                throw new Exception("The selection and prompt should be side by side.");
+            window.Width = window.MinWidth;
+            window.UpdateLayout();
+            if (window.Editor.TranslatePoint(new Point(), window.Workspace).Y < window.Fallback.ActualHeight ||
+                window.Prompt.ActualWidth < 300 || window.Surface.ScrollableHeight <= 0)
+                throw new Exception("Narrow windows should stack both panes and allow scrolling.");
+            window.ClearButton.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+            window.Width = 940;
+            window.UpdateLayout();
+            if (window.CopyPromptButton.IsVisible || window.Preview.Source != null ||
+                window.Editor.ActualWidth != window.Workspace.ActualWidth || window.Prompt.Text != "Fictional orchard")
+                throw new Exception("Clearing a preview should restore the full-width editor and retain the prompt.");
             await window.RunCaptureAsync(() => null, Read, Send, 0);
             if (!window.IsVisible || reads != 1 || sends != 1 || !window.Status.Text.Contains("canceled"))
                 throw new Exception("Canceled selection reused a previous crop.");

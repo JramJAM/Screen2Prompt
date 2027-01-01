@@ -11,14 +11,19 @@ internal sealed class LinuxWindow : Window
     private readonly CornerClick corner = new(Settings.Default.DndDragThreshold, Settings.Default.DndDragThreshold);
     private readonly TextView prompt = Editor();
     private readonly Label status = Line("");
-    private readonly Image preview = new() { NoShowAll = true };
-    private readonly Button copyImage = new("Copy image") { Sensitive = false };
-    private readonly Button copyPrompt = new("Copy prompt");
+    private readonly DrawingArea preview = new() { HeightRequest = 196 };
+    private readonly Box selection = new(Orientation.Vertical, 12) { NoShowAll = true };
+    private readonly Box workspace = new(Orientation.Horizontal, 22) { Homogeneous = true };
+    private readonly Box footer = new(Orientation.Horizontal, 16);
+    private readonly Label counter = new() { Xalign = 1, Hexpand = true };
+    private readonly Button copyImage = ActionButton("Copy image", "image-x-generic-symbolic");
+    private readonly Button copyPrompt = ActionButton("Copy prompt", "edit-copy-symbolic");
     private readonly Button clear = new("Clear preview") { Sensitive = false };
-    private readonly Button open = new("Open ChatGPT");
+    private readonly Button open = ActionButton("Open ChatGPT", "window-new-symbolic");
     private readonly Button select = new("Select area");
     private readonly bool portalDefault = LinuxDesktop.UseWaylandPicker && !LinuxCapture.HasDirectPicker;
     private Gdk.Pixbuf? original;
+    private Gdk.Pixbuf? thumbnail;
     private Dialog? license;
     private bool busy;
 
@@ -26,21 +31,22 @@ internal sealed class LinuxWindow : Window
     {
         this.folder = folder;
         this.isolated = isolated;
-        SetDefaultSize(618, 654);
+        SetDefaultSize(940, 600);
         if (LinuxDesktop.NativeX11) SetPosition(WindowPosition.Center);
         IconName = "camera-photo";
         var css = new CssProvider();
         css.LoadFromData("""
-            .stp-card { background-color: alpha(@theme_base_color, .45);
-                        border: 1px solid alpha(@theme_fg_color, .16); border-radius: 11px; padding: 15px; }
-            .stp-title { font-size: 180%; font-weight: bold; }
-            .stp-heading { font-size: 117%; font-weight: bold; }
+            .stp-preview { background-color: alpha(@theme_fg_color, .06);
+                           border: 1px solid alpha(@theme_fg_color, .2); border-radius: 6px; }
+            .stp-heading { font-size: 115%; font-weight: bold; }
             .stp-icon { background-color: @theme_selected_bg_color; color: @theme_selected_fg_color;
-                        border-radius: 12px; padding: 11px; }
+                        border-radius: 8px; padding: 7px; }
+            .stp-prompt { font-size: 115%; }
+            .stp-capture { padding: 9px 18px; font-weight: bold; }
             """);
         StyleContext.AddProviderForScreen(Screen, css, 600);
-        var page = new Box(Orientation.Vertical, 12);
-        var scroll = new ScrolledWindow { Margin = 20 };
+        var page = new Box(Orientation.Vertical, 14);
+        var scroll = new ScrolledWindow { Margin = 18 };
         scroll.SetPolicy(PolicyType.Automatic, PolicyType.Automatic);
         scroll.Add(page);
         // Measure the hidden license gesture from the content, excluding GTK's
@@ -49,9 +55,6 @@ internal sealed class LinuxWindow : Window
         content.Add(scroll);
         Add(content);
 
-        var title = new Box(Orientation.Vertical, 2);
-        title.PackStart(Line("JAM Screen2Prompt", "stp-title"), false, false, 0);
-        title.PackStart(Line("Pair a screenshot with a prompt for ChatGPT"), false, false, 0);
         var icon = Image.NewFromIconName("camera-photo-symbolic", IconSize.LargeToolbar);
         icon.StyleContext.AddClass("stp-icon");
         status.Text = "Nothing is uploaded automatically. Copying replaces your clipboard.";
@@ -67,13 +70,15 @@ internal sealed class LinuxWindow : Window
             try { preferences.Save(folder); }
             catch { status.Text = "Could not save your appearance preference."; }
         });
-        title.Hexpand = true;
-        page.PackStart(Row(icon, title, Appearance.Toggle), false, false, 0);
+        var destination = Line("ChatGPT in your default browser", "stp-heading");
+        page.PackStart(Row(icon, destination, open, Appearance.Toggle), false, false, 0);
+        page.PackStart(new Separator(Orientation.Horizontal), false, false, 0);
 
         select.StyleContext.AddClass("suggested-action");
+        select.StyleContext.AddClass("stp-capture");
         if (portalDefault) select.Label = "Desktop picker…";
         select.Clicked += (_, _) => SelectArea();
-        var controls = Row(select);
+        var controls = Row();
         if (LinuxDesktop.UseWaylandPicker && !portalDefault)
         {
             var desktop = new Button("Desktop picker…");
@@ -87,21 +92,32 @@ internal sealed class LinuxWindow : Window
             ClearPreview();
             status.Text = "Preview cleared. Your clipboard is unchanged.";
         };
+        copyImage.Sensitive = false;
         preview.Accessible.Name = "Selected screenshot";
         controls.PackStart(file, false, false, 0);
-        controls.PackStart(clear, false, false, 0);
-        page.PackStart(Card(Line("Screen area", "stp-heading"),
-            Line(LinuxDesktop.UseWaylandPicker
-                ? "This window hides 3 seconds before selection. With Desktop picker, crop the screenshot here before copying."
-                : "You have 3 seconds to switch windows before you drag around the area to share. You can also open a cropped PNG."),
-            controls, preview), false, false, 0);
+        controls.PackStart(select, false, false, 0);
+        preview.Drawn += DrawPreview;
+        var frame = new Box(Orientation.Vertical, 0);
+        frame.StyleContext.AddClass("stp-preview");
+        frame.PackStart(preview, true, true, 0);
+        selection.PackStart(Row(Line("Screen selection", "stp-heading"), clear), false, false, 0);
+        selection.PackStart(frame, true, true, 0);
+        selection.PackStart(Row(copyImage), false, false, 0);
+        foreach (var child in selection.Children) child.ShowAll();
+        workspace.PackStart(selection, true, true, 0);
 
         var reset = new Button("Restore default");
         reset.Clicked += (_, _) => prompt.Buffer.Text = Preferences.DefaultPrompt;
         prompt.Accessible.Name = "Your prompt";
-        var edit = new ScrolledWindow { HeightRequest = 125, ShadowType = ShadowType.In };
+        prompt.StyleContext.AddClass("stp-prompt");
+        var edit = new ScrolledWindow { HeightRequest = 196, ShadowType = ShadowType.In };
         edit.Add(prompt);
-        page.PackStart(Card(Row(Line("Your prompt", "stp-heading"), reset), edit), false, false, 0);
+        var editor = new Box(Orientation.Vertical, 12);
+        editor.PackStart(Row(Line("Your prompt", "stp-heading"), reset), false, false, 0);
+        editor.PackStart(edit, true, true, 0);
+        editor.PackStart(Row(copyPrompt, counter), false, false, 0);
+        workspace.PackStart(editor, true, true, 0);
+        page.PackStart(workspace, true, true, 0);
 
         open.Clicked += (_, _) =>
         {
@@ -126,16 +142,39 @@ internal sealed class LinuxWindow : Window
             Clipboard.Get(Gdk.Atom.Intern("CLIPBOARD", false)).Text = prompt.Buffer.Text.Trim();
             status.Text = "Prompt copied. Paste it with the image, review both, then send in ChatGPT.";
         };
-        page.PackStart(Card(Line("ChatGPT in your default browser", "stp-heading"),
-            Line("Start a new chat. Copy and paste the image first, then the prompt. Review and send them yourself."),
-            Row(open, copyImage, copyPrompt)), false, false, 0);
+        page.PackStart(new Separator(Orientation.Horizontal), false, false, 0);
+        var guide = new Box(Orientation.Vertical, 5) { Hexpand = true };
+        guide.PackStart(Line("Finish in ChatGPT", "stp-heading"), false, false, 0);
+        guide.PackStart(Line("Paste the image, then the prompt into a new chat. Review both before sending."), false, false, 0);
+        var actions = new Box(Orientation.Vertical, 6) { Valign = Align.Center, Halign = Align.End };
+        actions.PackStart(controls, false, false, 0);
+        actions.PackStart(new Label("Selection starts in 3 seconds"), false, false, 0);
+        footer.PackStart(guide, true, true, 0);
+        footer.PackStart(actions, false, false, 0);
+        page.PackStart(footer, false, false, 0);
         page.PackStart(status, false, false, 0);
+        SizeAllocated += (_, args) => ArrangeWorkspace(args.Allocation.Width);
         prompt.Buffer.Text = preferences.Prompt;
+        UpdateCounter();
         Destroyed += (_, _) => Appearance.Dispose();
         copyPrompt.Sensitive = ValidPrompt;
         prompt.Buffer.Changed += (_, _) => SavePrompt();
-        Destroyed += (_, _) => original?.Dispose();
+        Destroyed += (_, _) => DisposeImages();
         WatchCorner(content);
+    }
+
+    private void ArrangeWorkspace(int width)
+    {
+        var orientation = width < 740 ? Orientation.Vertical : Orientation.Horizontal;
+        if (workspace.Orientation == orientation) return;
+        workspace.Orientation = footer.Orientation = orientation;
+    }
+
+    private static Button ActionButton(string label, string icon)
+    {
+        var image = Image.NewFromIconName(icon, IconSize.Button);
+        image.MarginEnd = 6;
+        return new Button(label) { AlwaysShowImage = true, Image = image };
     }
 
     private static TextView Editor() => new()
@@ -162,18 +201,13 @@ internal sealed class LinuxWindow : Window
         return row;
     }
 
-    private static Box Card(params Widget[] items)
-    {
-        var card = new Box(Orientation.Vertical, 9);
-        card.StyleContext.AddClass("stp-card");
-        foreach (Widget item in items) card.PackStart(item, false, false, 0);
-        return card;
-    }
+    private void UpdateCounter() => counter.Text = $"{prompt.Buffer.Text.Length:N0} / {4000:N0}";
 
     private bool ValidPrompt => prompt.Buffer.Text is { Length: <= 4000 } text && !string.IsNullOrWhiteSpace(text);
 
     private void SavePrompt()
     {
+        UpdateCounter();
         copyPrompt.Sensitive = ValidPrompt;
         if (!ValidPrompt)
         {
@@ -282,11 +316,13 @@ internal sealed class LinuxWindow : Window
         try
         {
             original = new Gdk.Pixbuf(CaptureWorkflow.ValidatePng(png));
-            double ratio = Math.Min(1, Math.Min(480.0 / original.Width, 155.0 / original.Height));
-            using var thumbnail = original.ScaleSimple(Math.Max(1, (int)(original.Width * ratio)),
-                Math.Max(1, (int)(original.Height * ratio)), Gdk.InterpType.Bilinear);
-            preview.Pixbuf = thumbnail;
-            preview.Show();
+            // Bound Cairo's working copy during live resizing. Copy image still uses the full PNG.
+            double ratio = 2048.0 / Math.Max(original.Width, original.Height);
+            if (ratio < 1)
+                thumbnail = original.ScaleSimple(Math.Max(1, (int)(original.Width * ratio)),
+                    Math.Max(1, (int)(original.Height * ratio)), Gdk.InterpType.Bilinear);
+            selection.Show();
+            preview.QueueDraw();
             copyImage.Sensitive = clear.Sensitive = true;
             status.Text = "Check your selection for private details before copying.";
         }
@@ -297,13 +333,35 @@ internal sealed class LinuxWindow : Window
         }
     }
 
+    private void DrawPreview(object sender, DrawnArgs args)
+    {
+        var image = thumbnail ?? original;
+        if (image == null) return;
+        int width = preview.AllocatedWidth, height = preview.AllocatedHeight;
+        double scale = Math.Min((width - 24.0) / image.Width, (height - 24.0) / image.Height);
+        if (scale <= 0) return;
+        var cr = args.Cr;
+        cr.Save();
+        cr.Translate((width - scale * image.Width) / 2, (height - scale * image.Height) / 2);
+        cr.Scale(scale, scale);
+        Gdk.CairoHelper.SetSourcePixbuf(cr, image, 0, 0);
+        cr.Paint();
+        cr.Restore();
+    }
+
     private void ClearPreview()
     {
-        preview.Hide();
-        preview.Clear();
+        selection.Hide();
+        DisposeImages();
+        copyImage.Sensitive = clear.Sensitive = false;
+    }
+
+    private void DisposeImages()
+    {
+        thumbnail?.Dispose();
+        thumbnail = null;
         original?.Dispose();
         original = null;
-        copyImage.Sensitive = clear.Sensitive = false;
     }
 
     private static bool ShiftOnly(Gdk.ModifierType state) =>
@@ -383,9 +441,22 @@ internal sealed class LinuxWindow : Window
             png = CropDialog.Crop(sample, new Gdk.Rectangle(12, 14, 120, 60));
         }
         ShowPreview(png);
-        if (!copyImage.Sensitive || !preview.Visible) throw new InvalidDataException();
-        ClearPreview();
-        if (copyImage.Sensitive || preview.Visible || original != null) throw new InvalidDataException();
+        if (!copyImage.Sensitive || !selection.Visible || !preview.Visible) throw new InvalidDataException();
+        ArrangeWorkspace(440);
+        if (workspace.Orientation != Orientation.Vertical || footer.Orientation != Orientation.Vertical)
+            throw new InvalidDataException("Narrow workspace did not stack.");
+        ArrangeWorkspace(940);
+        if (workspace.Orientation != Orientation.Horizontal || !selection.Visible || original == null)
+            throw new InvalidDataException("Split workspace lost its selection.");
+        using var wide = new Gdk.Pixbuf(Gdk.Colorspace.Rgb, false, 8, 4096, 120);
+        wide.Fill(0x3975caff);
+        ShowPreview(wide.SaveToBuffer("png"));
+        if (original?.Width != 4096 || thumbnail?.Width != 2048)
+            throw new InvalidDataException("Preview scaling changed the original.");
+        clear.Click();
+        ShowAll();
+        if (copyImage.Sensitive || selection.Visible || original != null || thumbnail != null || prompt.Buffer.Text.Length != 4001)
+            throw new InvalidDataException("Clearing the selection changed the draft or left a preview.");
         if (corner.Press(3, 3, false) || !corner.Press(3, 3, ShiftOnly(Gdk.ModifierType.ShiftMask))) throw new InvalidDataException();
         FinishClick(3, 3, true);
         string packaged = File.ReadAllText(System.IO.Path.Combine(AppContext.BaseDirectory, "LICENSE"));
