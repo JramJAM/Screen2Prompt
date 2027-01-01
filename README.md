@@ -4,7 +4,7 @@
 
 Screen to Prompt lets you ask ChatGPT about anything visible on your screen. Select a rectangle around a chart, an error message, a photo, or part of a web page. Edit the prompt to ask your own question.
 
-On Windows, drag once to capture and send the selected area with your prompt. Linux lets you review and copy each selection manually.
+On Windows and Linux, **Select area and send** can share your selection with ChatGPT automatically. Check the area before releasing the mouse. If the app cannot verify a fresh chat or a ready upload, check ChatGPT before finishing manually.
 
 ## Getting Started
 
@@ -19,12 +19,12 @@ On Windows, drag once to capture and send the selected area with your prompt. Li
 
 ### Linux
 
-1. Run **Screen to Prompt**. Hide private information before selecting an area.
-2. Click **Select area**. The app hides for three seconds before selection begins. On Wayland, **Desktop picker…** may appear instead. Read its notice, click **Continue**, then use the three seconds to switch windows. In **Crop screenshot**, drag around the part you want and click **Use crop**. You can also use **Open PNG…** to load a cropped screenshot.
-3. Review the preview and edit the question. Click **Open ChatGPT** and check that you have a new, empty chat in your normal browser.
-4. Use **Copy image** and paste into ChatGPT. Use **Copy prompt** and paste again. Check both items, then send. Keep the app open until you have pasted both.
+1. Run **Screen to Prompt**. Use **Open ChatGPT** to sign in through your default browser. Edit **Your prompt** and hide anything private.
+2. Click **Select area and send**. Use the three seconds while the app is hidden to switch windows. With direct selection, releasing the mouse sends the selected area. Press **Esc** before releasing to cancel.
+3. If your desktop requires a screenshot picker, read the warning and choose **Continue** to start the delay. Grant permission only if you want to proceed. In **Crop screenshot**, drag around what you want to share and choose **Crop and send**.
+4. Keep the new ChatGPT tab in front. The app checks the chat, enters your prompt, attaches the crop and clicks Send once when ready. If it stops, check the draft and copy only what is missing.
 
-![Screen to Prompt on Linux in dark mode with the capture, question, and manual copy controls](docs/screenshots/linux-setup.png)
+![Screen to Prompt on Linux with Select area and send and the manual copy controls](docs/screenshots/linux-setup.png)
 
 ## How to Use
 
@@ -36,9 +36,9 @@ The app remembers your choice. You can change it from **Open ChatGPT in** at any
 | --- | --- |
 | **System browser (default)** | Windows opens a fresh ChatGPT tab in your default browser. In Brave, Firefox, Chrome and Edge, the app checks that the chat is empty, enters your prompt, pastes the screenshot and clicks Send once when the attachment is ready. |
 | **Built-in browser** | Opens a separate browser window with its own ChatGPT sign-in. The app checks the new chat, attaches the image, and submits the prompt without using the Windows clipboard. The built-in browser only starts when you use this choice. |
-| **ChatGPT desktop (manual)** | Appears when Windows can identify a supported ChatGPT installation. The app opens ChatGPT. Start a new chat yourself, then use **Copy image** and **Copy prompt**. No automatic paste or send is attempted. |
+| **ChatGPT desktop** | Uses the installed Windows ChatGPT app. Sign in, choose **ChatGPT** or **Chat** mode and leave the sidebar open. Screen to Prompt looks for **New tab**, checks that a new empty chat opened and sends the image and prompt once. It will stop in Codex mode. |
 
-Sign in to ChatGPT in your default browser before capturing. A new tab opens even if ChatGPT is already open so your existing conversation stays untouched. Leave the new tab in front without typing, switching tabs or using the clipboard until the transfer finishes. You can keep using your usual browser sign-in.
+Sign in at your chosen destination before capturing. The system browser and desktop app open a new tab to keep existing conversations untouched. Leave the new tab in front without typing, switching tabs or using the clipboard until the transfer finishes. You can keep using your usual browser sign-in.
 
 ### Capture a screen area on Windows
 
@@ -46,16 +46,15 @@ Each time you select an area, Windows captures the visible pixels inside the rec
 
 - **Ctrl + Alt + G** starts the same three-second delay and selection while the app is running. The former selection-only shortcut **Ctrl + Alt + R** is retired.
 - **Esc** cancels selection without opening a chat or sending anything. Previous rectangles are never reused.
-- For the manual desktop destination, **Select area and open ChatGPT** opens the desktop app after the drag. Use the copy buttons to finish.
+- **Upgrading from manual desktop paste?** The desktop option now uses **Select area and send** too. Releasing can send immediately. Use **Open ChatGPT** by itself to open the app without capturing.
 
 ### Capture a screen area on Linux
 
-Linux asks you to select a fresh area each time. Review and paste the result yourself. Use a PNG of up to 15 MB and 40 megapixels.
+- **Direct selection** works on X11 and on compatible Wayland desktops with **slurp** and **grim** installed. The app sends only the selected rectangle.
+- **Desktop picker** uses the desktop screenshot portal. **Some desktops capture and save the entire screen.** Hide private information first. The original file may remain in your desktop’s screenshot folder even if you cancel. Screen to Prompt requires a crop before sharing a portal screenshot.
+- **Manual review** is available with **Open PNG…** for an existing screenshot up to 15 MB and 40 megapixels. The separate **Desktop picker…** button, when shown, also keeps the result for manual copying.
 
-- **Wayland** — **Desktop picker…** asks your desktop for a screenshot. **Hide private information first. Some desktops can capture and save the entire screen.** The app requires you to crop the result before you can copy it. The original file may remain in your desktop’s screenshot folder even if you cancel or clear the preview. If you prefer, use your desktop’s own area tool and **Open PNG…**.
-- **Direct selection** — On X11, or on a compatible Wayland desktop with **slurp** and **grim** installed, click **Select area** and drag. Press **Esc** to cancel. If these tools are installed but incompatible, choose **Desktop picker…** yourself.
-
-![Wayland window with Desktop picker, Open PNG, and the manual copy controls](docs/screenshots/wayland-setup.png)
+![Wayland window with Select area and send, Open PNG and manual copy controls](docs/screenshots/wayland-setup.png)
 
 For a shortcut, add the full path of the Linux launcher in your desktop’s custom keyboard shortcuts, followed by `--capture`. Put the path in quotes if it contains spaces. The shortcut starts direct selection when available. Otherwise on Wayland it opens the desktop picker notice. It never sends anything.
 
@@ -75,9 +74,9 @@ Check whether anything has already been sent or entered. In an empty chat, selec
 
 ### Privacy
 
-Only share content you are allowed to send. Uploading can start before Send is clicked. On Windows, the automatic system browser link contains a random tab identifier. It carries no prompt or image. The app uses Windows accessibility controls to check the browser and composer. It does not read sign-in credentials.
+Only share content you are allowed to send. Uploading can start before Send is clicked. The automatic system browser link contains a random tab identifier. It carries no prompt or image. The app uses desktop accessibility controls to check the destination and chat editor. It does not read sign-in credentials.
 
-On Windows, automatic paste in your system browser replaces the clipboard with the prompt and then the image. The app asks Windows to exclude both from history and cloud sync, then tries to clear its last item if unchanged. Manual copying can leave content in clipboard history. The app keeps its preview in memory. ChatGPT, your browser, or clipboard managers may retain their own data.
+On Windows, automatic paste into the desktop app or system browser replaces the clipboard with the prompt and then the image. The app asks Windows to exclude both from history and cloud sync, then tries to clear its last item if unchanged. On Linux, automatic paste replaces your clipboard and may leave the last item there. Clipboard managers and manual copying can leave content in clipboard history. The app keeps its preview in memory. ChatGPT, your browser, or clipboard managers may retain their own data.
 
 Linux settings are in `~/.config/ScreenToPrompt` or your chosen XDG configuration directory. Windows settings are under `%LOCALAPPDATA%\ScreenToPrompt`. If the new folder does not exist, upgrades reuse `ScreenToBotCheck` or, on older installations, `ScreenshotToChat` so saved prompts, destinations, and browser sign-ins stay in place. The optional built-in browser keeps a separate profile there. Closing the main window closes built-in chats. External browser and desktop windows stay open.
 
@@ -88,12 +87,14 @@ Linux settings are in `~/.config/ScreenToPrompt` or your chosen XDG configuratio
 - Windows 11 x64.
 - Internet access and a ChatGPT account with image uploads available.
 - A default browser. Automatic paste and send require a standard installation of Brave, Firefox, Chrome or Edge under Program Files or Program Files (x86) and recognizable English controls. Other browsers use manual paste.
+- For desktop sending, a recognized Windows ChatGPT installation with English controls, a visible mode selector and chat tabs. If your version has a different layout, use the copy buttons or the system browser.
 - Microsoft Edge WebView2 Runtime only for the built-in browser.
 
 ### Linux
 
 - An x64 Linux desktop with GTK 3 and a default browser registered for web links. The app runs on native X11 or Wayland and does not require XWayland.
 - For **Desktop picker…**, a working desktop screenshot portal with interactive support and Python 3 with PyGObject (`python3-gi` on Ubuntu). Direct Wayland selection uses **slurp** and **grim** on desktops that support them. **Open PNG…** works without either capture method.
+- Automatic sending needs desktop accessibility (AT-SPI), Python 3, PyGObject and the AT-SPI bindings (`python3-gi` and `gir1.2-atspi-2.0` on Ubuntu). Your default browser must expose its address, page, focused editor, paste action and English ChatGPT controls. Standard system installations of Chrome, Chromium, Brave, Edge and Firefox are recognized. Custom installations, Snap and Flatpak may require manual paste.
 - Internet access and a ChatGPT account that can upload images.
 
 ## Installation

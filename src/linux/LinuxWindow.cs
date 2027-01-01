@@ -16,7 +16,7 @@ internal sealed class LinuxWindow : Window
     private readonly Button copyPrompt = new("Copy prompt");
     private readonly Button clear = new("Clear preview") { Sensitive = false };
     private readonly Button open = new("Open ChatGPT");
-    private readonly Button select = new("Select area");
+    private readonly Button select = new("Select area and send");
     private readonly bool portalDefault = LinuxDesktop.UseWaylandPicker && !LinuxCapture.HasDirectPicker;
     private Gdk.Pixbuf? original;
     private Dialog? license;
@@ -54,7 +54,7 @@ internal sealed class LinuxWindow : Window
         title.PackStart(Line("Pair a screenshot with a prompt for ChatGPT"), false, false, 0);
         var icon = Image.NewFromIconName("camera-photo-symbolic", IconSize.LargeToolbar);
         icon.StyleContext.AddClass("stp-icon");
-        status.Text = "Nothing is uploaded automatically. Copying replaces your clipboard.";
+        status.Text = "Select area and send shares the crop and prompt with ChatGPT and replaces your clipboard.";
         try { preferences = Preferences.Load(folder); }
         catch
         {
@@ -71,8 +71,7 @@ internal sealed class LinuxWindow : Window
         page.PackStart(Row(icon, title, Appearance.Toggle), false, false, 0);
 
         select.StyleContext.AddClass("suggested-action");
-        if (portalDefault) select.Label = "Desktop picker…";
-        select.Clicked += (_, _) => SelectArea();
+        select.Clicked += (_, _) => StartSelection(portalDefault, send: true);
         var controls = Row(select);
         if (LinuxDesktop.UseWaylandPicker && !portalDefault)
         {
@@ -92,8 +91,8 @@ internal sealed class LinuxWindow : Window
         controls.PackStart(clear, false, false, 0);
         page.PackStart(Card(Line("Screen area", "stp-heading"),
             Line(LinuxDesktop.UseWaylandPicker
-                ? "This window hides 3 seconds before selection. With Desktop picker, crop the screenshot here before copying."
-                : "You have 3 seconds to switch windows before you drag around the area to share. You can also open a cropped PNG."),
+                ? "After 3 seconds, select an area to send with your prompt. If the desktop picker opens, confirm the crop here."
+                : "You have 3 seconds to switch windows. Drag around the area to send it with your prompt in a new ChatGPT chat."),
             controls, preview), false, false, 0);
 
         var reset = new Button("Restore default");
@@ -127,7 +126,7 @@ internal sealed class LinuxWindow : Window
             status.Text = "Prompt copied. Paste it with the image, review both, then send in ChatGPT.";
         };
         page.PackStart(Card(Line("ChatGPT in your default browser", "stp-heading"),
-            Line("Start a new chat. Copy and paste the image first, then the prompt. Review and send them yourself."),
+            Line("Keep the new chat in front. If sending stops or you open a PNG, check the chat and paste only what is missing."),
             Row(open, copyImage, copyPrompt)), false, false, 0);
         page.PackStart(status, false, false, 0);
         prompt.Buffer.Text = preferences.Prompt;
@@ -198,9 +197,15 @@ internal sealed class LinuxWindow : Window
 
     internal void SelectArea() => StartSelection(portalDefault);
 
-    private void StartSelection(bool portal)
+    private void StartSelection(bool portal, bool send = false)
     {
         if (isolated || busy || license != null) return;
+        if (send && !ValidPrompt)
+        {
+            status.Text = "Enter a prompt of 1 to 4,000 characters before sending.";
+            return;
+        }
+        string? request = send ? prompt.Buffer.Text : null;
         busy = true;
         ClearPreview();
         if (portal)
@@ -210,7 +215,8 @@ internal sealed class LinuxWindow : Window
                 MessageType.Question, ButtonsType.Cancel, "Use your desktop’s screenshot picker?")
             {
                 SecondaryText = "Your desktop may capture and save the entire screen. Hide private details first. " +
-                    "After you continue, you have 3 seconds to switch windows. Choose an area if offered, then crop it here. Nothing is copied automatically."
+                    "After you continue, you have 3 seconds to switch windows. Choose an area if offered, then crop it here. " +
+                    (send ? "Crop and send shares only your crop and prompt with ChatGPT." : "Nothing is copied automatically.")
             };
             consent.AddButton("Continue", ResponseType.Accept);
             consent.DefaultResponse = ResponseType.Cancel;
@@ -223,7 +229,7 @@ internal sealed class LinuxWindow : Window
                 return;
             }
         }
-        HideThenPick(() => _ = PickAsync(portal));
+        HideThenPick(() => _ = PickAsync(portal, request));
     }
 
     internal void HideThenPick(System.Action pick)
@@ -232,27 +238,46 @@ internal sealed class LinuxWindow : Window
         GLib.Timeout.Add(3000, () => { pick(); return false; });
     }
 
-    private async Task PickAsync(bool portal)
+    private async Task PickAsync(bool portal, string? request)
     {
         byte[]? bytes = null;
         string message = "Selection cancelled. No image is ready.";
         try { bytes = await CaptureWorkflow.SelectAsync(() => LinuxCapture.SelectAsync(portal)); }
         catch (InvalidOperationException ex) { message = ex.Message; }
         catch { message = "Selection failed. Try Open PNG with a cropped screenshot."; }
-        Application.Invoke((_, _) =>
+        Application.Invoke(async (_, _) =>
         {
             try
             {
                 if (portal && bytes != null)
                 {
                     ShowAll();
-                    bytes = CropDialog.Run(this, bytes);
+                    bytes = CropDialog.Run(this, bytes, send: request != null);
                 }
                 if (bytes == null) status.Text = message;
-                else ShowPreview(bytes);
+                else
+                {
+                    ShowPreview(bytes);
+                    if (request != null && original != null)
+                    {
+                        Hide();
+                        string result = await LinuxBrowserTarget.Transfer(this, request, bytes);
+                        Application.Invoke((_, _) =>
+                        {
+                            status.Text = result;
+                            busy = false;
+                            if (result == BrowserHandoff.Sent) ClearPreview();
+                            FocusOnMap = false;
+                            ShowAll();
+                            FocusOnMap = true;
+                        });
+                        return;
+                    }
+                }
             }
             catch { status.Text = "Could not crop the screenshot. Try Open PNG with a smaller image."; }
-            finally { busy = false; ShowWhenReady(); }
+            busy = false;
+            ShowWhenReady();
         });
     }
 

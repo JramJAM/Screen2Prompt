@@ -80,7 +80,7 @@ internal static class ScreenCapture
         return new(displays);
     }
 
-    internal static CaptureRegion? SelectRegion(bool automatic)
+    internal static CaptureRegion? SelectRegion()
     {
         var layout = CurrentLayout();
         var desktop = layout.Bounds;
@@ -97,8 +97,7 @@ internal static class ScreenCapture
         canvas.Children.Add(new System.Windows.Shapes.Path { Data = cutout, Stroke = Brushes.White, StrokeThickness = 2 });
         var hint = new TextBlock
         {
-            Text = automatic ? "Drag to select. Release to send to ChatGPT. Esc cancels."
-                : "Drag to select. Release to open ChatGPT for manual paste. Esc cancels.",
+            Text = "Drag to select. Release to send to ChatGPT. Esc cancels.",
             FontSize = 16,
             Padding = new Thickness(12),
             Foreground = Brushes.White,

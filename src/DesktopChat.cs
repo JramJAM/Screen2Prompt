@@ -1,8 +1,25 @@
+using System.Diagnostics;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Text;
+
 namespace ScreenToPrompt;
 
 internal static class DesktopChat
 {
     private const string AppId = "OpenAI.Codex_2p2nqsd0c76g0!App";
+
+    // The same executable also hosts Codex, so process identity alone is insufficient.
+    internal static bool Trusted(Process process)
+    {
+        int size = 256;
+        var id = new StringBuilder(size);
+        return GetApplicationUserModelId(process.Handle, ref size, id) == 0 && id.ToString() == AppId &&
+            Path.GetFileName(process.MainModule?.FileName)?.Equals("ChatGPT.exe", StringComparison.OrdinalIgnoreCase) == true;
+    }
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    private static extern int GetApplicationUserModelId(nint process, ref int length, StringBuilder id);
 
     private static object? Find()
     {

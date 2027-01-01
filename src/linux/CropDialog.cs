@@ -19,11 +19,11 @@ internal static class CropDialog
         return CaptureWorkflow.ValidatePng(part.SaveToBuffer("png"));
     }
 
-    internal static byte[]? Run(Window parent, byte[] png)
+    internal static byte[]? Run(Window parent, byte[] png, bool send = false)
     {
         using var source = new Gdk.Pixbuf(CaptureWorkflow.ValidatePng(png));
         var dialog = new Dialog("Crop screenshot", parent, DialogFlags.Modal | DialogFlags.DestroyWithParent,
-            "Cancel", ResponseType.Cancel, "Use crop", ResponseType.Accept);
+            "Cancel", ResponseType.Cancel, send ? "Crop and send" : "Use crop", ResponseType.Accept);
         dialog.SetDefaultSize(900, 620);
         dialog.SetResponseSensitive(ResponseType.Accept, false);
         var canvas = new DrawingArea { Margin = 10 };

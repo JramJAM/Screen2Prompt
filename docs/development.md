@@ -14,7 +14,7 @@ This restores locked dependencies, checks NuGet advisory warnings and formatting
 
 ## Linux
 
-Use a recent x64 Ubuntu installation or WSL 2 with GTK 3, the .NET 10 SDK, Bash, Python 3 with PyGObject, Weston, Xvfb, xauth, dbus-run-session, GNU tar, and the standard common licenses. On Ubuntu 24.04 the native test dependencies include `libgtk-3-0t64 weston xvfb xauth dbus-x11 python3-gi`.
+Use a recent x64 Ubuntu installation or WSL 2 with GTK 3, the .NET 10 SDK, Bash, Python 3 with PyGObject, Weston, Xvfb, xauth, dbus-run-session, GNU tar, and the standard common licenses. On Ubuntu 24.04 the native test dependencies include `libgtk-3-0t64 weston xvfb xauth dbus-x11 python3-gi gir1.2-atspi-2.0`.
 
 ```bash
 bash scripts/verify-linux.sh
@@ -28,8 +28,10 @@ Use an empty temporary directory and an isolated profile for each screenshot. Ru
 
 On Windows run the built executable with `--manual` from `docs/screenshots` to capture the running window in dark mode with isolated defaults and inactive hotkeys. Review every image before committing. Never capture private desktop content, even for redaction. Test screen selection and capture with a fictional surface and a mock destination.
 
-The external browser uses Windows shell activation and accessibility. Keep the exact HTTPS origin, per-request fragment, browser process, document, editor, foreground, attachment, and Send checks. Verify the address bar outside the web document. Brave exposes a different address class from Chrome and Edge. Firefox exposes a URL bar and a document without the Chromium identifier. Check that the rich editor receives an input event and that the exact prompt is readable before pasting the image. A visible text change alone can leave a web editor unaware of the prompt. Poll delayed readback without repeating the paste. Never use browser debugging ports or read credentials. Desktop activation verifies a known AppsFolder identity and label. Do not automate an unverified desktop conversation.
+The external browser uses Windows shell activation or Linux desktop URI activation and accessibility. Keep the exact HTTPS origin, per-request fragment, browser process, document, editor, foreground, attachment, and Send checks. Verify the address bar outside the web document. Brave exposes a different address class from Chrome and Edge. Firefox exposes a URL bar and a document without the Chromium identifier. Check that the rich editor receives an input event and that the exact prompt is readable before pasting the image. A visible text change alone can leave a web editor unaware of the prompt. Poll delayed readback without repeating the paste. Never use browser debugging ports or read credentials. On Linux, test the packaged AT-SPI helper with synthetic controls and a private display. Never inject global shortcuts or change desktop permissions to force a paste.
 
-Automated tests use synthetic controls and fictional in-memory pages. They do not verify live authenticated submission. For manual compatibility tests, use isolated test accounts and fictional conversations only. Check that switching destinations persists, that a changed tab or draft stops automation, and that a successful handoff submits one image and one prompt once. Confirm desktop stays manual.
+Windows desktop activation verifies the AppsFolder identity and label. Verify the foreground process identity, main app document and ChatGPT mode before invoking New tab once. Check for exactly one additional selected chat tab and a new editor before reading its value. Never paste into Codex or a companion window.
+
+Automated tests use synthetic controls and fictional in-memory pages. They do not verify live authenticated submission. For manual compatibility tests, use isolated test accounts and fictional conversations only. Check that switching destinations persists, that a changed tab or draft stops automation, and that a successful handoff submits one image and one prompt once. Confirm that an unrecognized desktop mode or unchanged tab prevents all writes.
 
 For the hidden license check, hold only Shift and left-click within the top-left eight logical pixels of the main content directly below the title bar. Check that the complete license appears once and Escape closes it. Ordinary clicks, modifiers, and drags must leave it closed.

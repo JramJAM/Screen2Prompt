@@ -35,7 +35,7 @@ for path in root.rglob("*"):
     if path.is_symlink():
         raise SystemExit("Unexpected symlink in package")
     if path.is_file() and path.parent == app:
-        if path.name not in ("ScreenToPrompt", "createdump", "LICENSE", "portal.py", "ScreenToPrompt.deps.json", "ScreenToPrompt.runtimeconfig.json") and path.suffix.lower() not in (".dll", ".so", ".txt"):
+        if path.name not in ("ScreenToPrompt", "createdump", "LICENSE", "portal.py", "browser.py", "ScreenToPrompt.deps.json", "ScreenToPrompt.runtimeconfig.json") and path.suffix.lower() not in (".dll", ".so", ".txt"):
             raise SystemExit(f"Unexpected supporting file {path.name}")
 PY
 zip="dist/packages/$name-Linux-$label.tar.gz"
@@ -48,6 +48,7 @@ tar -xzf "$stage/package.tar.gz" -C "$stage/check"
 diff -qr "$bundle" "$stage/check/$name"
 display_tests="$PWD/scripts/test-linux-displays.sh"
 portal_tests="$PWD/tests/linux/portal_test.py"
+browser_tests="$PWD/tests/linux/browser_test.py"
 (
     cd "$stage/check/$name"
     test -x "./$name"
@@ -55,6 +56,7 @@ portal_tests="$PWD/tests/linux/portal_test.py"
     cmp LICENSE app/LICENSE
     test -s app/GtkSharp.dll
     test -s app/portal.py
+    env -u DISPLAY -u WAYLAND_DISPLAY HOME="$stage" /usr/bin/python3 -I -B "$browser_tests" "$PWD/app/browser.py"
     env -u DISPLAY -u WAYLAND_DISPLAY HOME="$stage" /usr/bin/python3 -I "$portal_tests" "$PWD/app/portal.py"
     test -s app/dotnet-LICENSE.TXT
     test -s docs/screenshots/linux-setup.png
