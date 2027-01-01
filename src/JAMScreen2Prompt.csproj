@@ -6,13 +6,13 @@
     <UseWPF>true</UseWPF>
     <ImplicitUsings>enable</ImplicitUsings>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
-    <Product>Screen to Prompt</Product>
-    <AssemblyTitle>Screen to Prompt</AssemblyTitle>
+    <Product>JAM Screen2Prompt</Product>
+    <AssemblyTitle>JAM Screen2Prompt</AssemblyTitle>
     <Authors>JramJAM</Authors>
     <Company>JramJAM</Company>
     <Copyright>Copyright 2026 JramJAM</Copyright>
     <PackageLicenseFile>LICENSE</PackageLicenseFile>
-    <RepositoryUrl>https://github.com/JramJAM/Screen-to-Prompt</RepositoryUrl>
+    <RepositoryUrl>https://github.com/JramJAM/Screen2Prompt</RepositoryUrl>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>true</SelfContained>

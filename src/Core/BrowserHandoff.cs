@@ -1,6 +1,6 @@
 using System.Diagnostics;
 
-namespace ScreenToPrompt;
+namespace JAMScreen2Prompt;
 
 // Bind the handoff to one new document. Neither the prompt nor the image goes into the URL.
 internal static class BrowserHandoff

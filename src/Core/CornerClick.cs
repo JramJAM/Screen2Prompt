@@ -3,7 +3,7 @@
 using System;
 using System.IO;
 
-namespace ScreenToPrompt;
+namespace JAMScreen2Prompt;
 
 internal static class LicenseDocument
 {

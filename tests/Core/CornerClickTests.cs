@@ -3,7 +3,7 @@
 using System;
 using System.IO;
 
-namespace ScreenToPrompt;
+namespace JAMScreen2Prompt;
 
 internal static class CornerClickTests
 {
@@ -15,7 +15,7 @@ internal static class CornerClickTests
         }
 
         Check(LicenseDocument.Text == File.ReadAllText("LICENSE"));
-        Check(LicenseDocument.Text.Contains("Software: Screen to Prompt", StringComparison.Ordinal));
+        Check(LicenseDocument.Text.Contains("Software: JAM Screen2Prompt", StringComparison.Ordinal));
         var click = new CornerClick(4, 5);
         Check(click.Press(6, 6, true) && click.Release(6.5, 6, true));
         Check(!click.Release(6, 6, true));

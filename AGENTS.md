@@ -1,4 +1,4 @@
-# Screen to Prompt
+# JAM Screen2Prompt
 
 All real user screenshots, including Discord screenshots, are private. Never use them in the repository, documentation, fixtures, examples, issue reports, tests, or development verification, even cropped, blurred, or redacted. Use entirely fictional data and isolated profiles. Review every image and all outgoing files before a push. Never commit browser profiles, sign-ins, prompts from user settings, captures, logs, or build output.
 

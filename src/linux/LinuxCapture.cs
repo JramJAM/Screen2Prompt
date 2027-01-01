@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Text.RegularExpressions;
 
-namespace ScreenToPrompt;
+namespace JAMScreen2Prompt;
 
 internal static class LinuxCapture
 {

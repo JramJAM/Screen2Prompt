@@ -6,7 +6,7 @@ using System.Windows.Automation;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 
-namespace ScreenToPrompt;
+namespace JAMScreen2Prompt;
 
 // Use only the foreground browser's accessibility controls. Never inspect browser profiles.
 internal sealed class BrowserTarget(string url, Dispatcher ui, CancellationToken cancel) : IBrowserTarget, IDisposable

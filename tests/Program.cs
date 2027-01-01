@@ -4,7 +4,7 @@ using System.Windows;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
 
-namespace ScreenToPrompt;
+namespace JAMScreen2Prompt;
 
 internal static class Program
 {

@@ -1,4 +1,4 @@
-namespace ScreenToPrompt;
+namespace JAMScreen2Prompt;
 
 internal static class LinuxDesktop
 {
@@ -14,7 +14,7 @@ internal static class LinuxDesktop
         if (WaylandSession && string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("GDK_BACKEND")))
             Gdk.Global.AllowedBackends = "wayland";
         string[] args = [];
-        return Gtk.Application.InitCheck("screen-to-prompt", ref args);
+        return Gtk.Application.InitCheck("jam-screen2prompt", ref args);
     }
 
     private static bool IsDisplay(string name)

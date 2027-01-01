@@ -1,6 +1,6 @@
 using Gtk;
 
-namespace ScreenToPrompt;
+namespace JAMScreen2Prompt;
 
 internal sealed class LinuxWindow : Window
 {
@@ -22,7 +22,7 @@ internal sealed class LinuxWindow : Window
     private Dialog? license;
     private bool busy;
 
-    internal LinuxWindow(string folder, bool isolated = false) : base("Screen to Prompt")
+    internal LinuxWindow(string folder, bool isolated = false) : base("JAM Screen2Prompt")
     {
         this.folder = folder;
         this.isolated = isolated;
@@ -50,7 +50,7 @@ internal sealed class LinuxWindow : Window
         Add(content);
 
         var title = new Box(Orientation.Vertical, 2);
-        title.PackStart(Line("Screen to Prompt", "stp-title"), false, false, 0);
+        title.PackStart(Line("JAM Screen2Prompt", "stp-title"), false, false, 0);
         title.PackStart(Line("Pair a screenshot with a prompt for ChatGPT"), false, false, 0);
         var icon = Image.NewFromIconName("camera-photo-symbolic", IconSize.LargeToolbar);
         icon.StyleContext.AddClass("stp-icon");
@@ -338,7 +338,7 @@ internal sealed class LinuxWindow : Window
     private void FinishClick(double x, double y, bool eligible)
     {
         if (!corner.Release(x, y, eligible) || busy || license != null) return;
-        license = new Dialog("Screen to Prompt — License", this, DialogFlags.Modal | DialogFlags.DestroyWithParent,
+        license = new Dialog("JAM Screen2Prompt — License", this, DialogFlags.Modal | DialogFlags.DestroyWithParent,
             "Close", ResponseType.Close);
         license.SetDefaultSize(620, 520);
         var text = Editor();
@@ -355,7 +355,7 @@ internal sealed class LinuxWindow : Window
 
     internal void SmokeTest()
     {
-        if (!isolated || Title != "Screen to Prompt" || prompt.Buffer.Text != Preferences.DefaultPrompt || copyImage.Sensitive || clear.Sensitive)
+        if (!isolated || Title != "JAM Screen2Prompt" || prompt.Buffer.Text != Preferences.DefaultPrompt || copyImage.Sensitive || clear.Sensitive)
             throw new InvalidDataException();
         Appearance.Toggle.Click();
         prompt.Buffer.Text = "Fictional sample prompt";

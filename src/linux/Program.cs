@@ -1,6 +1,6 @@
 using Gtk;
 
-namespace ScreenToPrompt;
+namespace JAMScreen2Prompt;
 
 internal static class Program
 {
@@ -15,6 +15,7 @@ internal static class Program
         if (args is not ([] or ["--capture"])) return 2;
 
         // GApplication forwards launches to the existing window on desktops with a session bus.
+        // Keep the single-instance ID compatible with existing launchers and profiles.
         using var app = new Application("io.github.JramJAM.ScreenToPrompt", GLib.ApplicationFlags.None);
         using var capture = new GLib.SimpleAction("capture", null);
         LinuxWindow? window = null;
@@ -38,13 +39,13 @@ internal static class Program
         };
         if (args is ["--capture"] && app.Register(null) && app.IsRemote)
             app.ActivateAction("capture", null);
-        return ((GLib.Application)app).Run("screen-to-prompt", []);
+        return ((GLib.Application)app).Run("jam-screen2prompt", []);
     }
 
     private static int CheckWindow(bool manual)
     {
         LinuxDesktop.CheckDisplay();
-        string folder = Directory.CreateTempSubdirectory("ScreenToPrompt-").FullName;
+        string folder = Directory.CreateTempSubdirectory("JAMScreen2Prompt-").FullName;
         try
         {
             if (manual)

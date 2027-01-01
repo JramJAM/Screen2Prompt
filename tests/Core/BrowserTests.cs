@@ -1,7 +1,7 @@
 using System.IO;
 using System.Text.Json;
 
-namespace ScreenToPrompt;
+namespace JAMScreen2Prompt;
 
 internal static class BrowserTests
 {
@@ -50,10 +50,10 @@ internal static class BrowserTests
     internal static async Task Run(string folder)
     {
         string root = Path.Combine(folder, "upgrade");
-        string current = Path.Combine(root, "ScreenToPrompt");
+        string current = Path.Combine(root, "JAMScreen2Prompt");
         string previous = Path.Combine(root, "ScreenshotToChat");
         Require(Preferences.DataFolder(root) == current, "New installs use the renamed folder");
-        var saved = new Preferences(Prompt, new CaptureRegion(1, 2, 300, 150, "sample layout"), Destination.BuiltIn);
+        var saved = new Preferences(Prompt + "\nFictional question", new CaptureRegion(1, 2, 300, 150, "sample layout"), Destination.BuiltIn, AppAppearance.Dark);
         saved.Save(previous);
         string profile = Path.Combine(previous, "Browser");
         Directory.CreateDirectory(profile);
@@ -66,6 +66,11 @@ internal static class BrowserTests
         Directory.Move(profile, Path.Combine(lastVersion, "Browser"));
         Require(Preferences.DataFolder(root) == lastVersion && Preferences.Load(lastVersion) == saved &&
             File.Exists(Path.Combine(lastVersion, "Browser", "fictional.txt")), "Prefer the most recent legacy profile");
+        string prior = Path.Combine(root, "ScreenToPrompt");
+        saved.Save(prior);
+        Directory.Move(Path.Combine(lastVersion, "Browser"), Path.Combine(prior, "Browser"));
+        Require(Preferences.DataFolder(root) == prior && Preferences.Load(prior) == saved &&
+            File.Exists(Path.Combine(prior, "Browser", "fictional.txt")), "Keep pre-rename settings and sign-in together");
         Directory.CreateDirectory(current);
         Require(Preferences.DataFolder(root) == current && Preferences.Load(previous) == saved,
             "Keep existing folders separate");

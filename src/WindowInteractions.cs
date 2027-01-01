@@ -4,7 +4,7 @@ using System;
 using System.Windows;
 using System.Windows.Input;
 
-namespace ScreenToPrompt;
+namespace JAMScreen2Prompt;
 
 public partial class MainWindow
 {

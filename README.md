@@ -1,8 +1,8 @@
-# Screen to Prompt
+# JAM Screen2Prompt
 
 ## Overview
 
-Screen to Prompt lets you ask ChatGPT about anything visible on your screen. Select a rectangle around a chart, an error message, a photo, or part of a web page. Edit the prompt to ask your own question.
+JAM Screen2Prompt lets you ask ChatGPT about anything visible on your screen. Select a rectangle around a chart, an error message, a photo, or part of a web page. Edit the prompt to ask your own question.
 
 On Windows, drag once to capture and send the selected area with your prompt. Linux lets you review and copy each selection manually.
 
@@ -10,21 +10,21 @@ On Windows, drag once to capture and send the selected area with your prompt. Li
 
 ### Windows
 
-1. Open **Screen to Prompt.exe**. Leave **Open ChatGPT in** set to **System browser (default)** to use your usual browser session. Click **Open ChatGPT** to check your sign-in. No API key is needed.
+1. Open **JAM Screen2Prompt.exe**. Leave **Open ChatGPT in** set to **System browser (default)** to use your usual browser session. Click **Open ChatGPT** to check your sign-in. No API key is needed.
 2. Edit **Your prompt** and click **Select area and send**. The app hides for three seconds so you can switch windows.
 3. When the screen dims, drag around what you want to share. **Release the mouse button to send.** Press **Esc** before releasing to cancel.
-4. Keep the new ChatGPT tab in front while the app attaches the image and sends your prompt. After a successful handoff, Screen to Prompt stays minimized on the taskbar.
+4. Keep the new ChatGPT tab in front while the app attaches the image and sends your prompt. After a successful handoff, JAM Screen2Prompt stays minimized on the taskbar.
 
-![Screen to Prompt on Windows with the editable prompt and Select area and send button](docs/screenshots/setup.png)
+![JAM Screen2Prompt on Windows with the editable prompt and Select area and send button](docs/screenshots/setup.png)
 
 ### Linux
 
-1. Run **Screen to Prompt**. Hide private information before selecting an area.
+1. Run **JAM Screen2Prompt**. Hide private information before selecting an area.
 2. Click **Select area**. The app hides for three seconds before selection begins. On Wayland, **Desktop picker…** may appear instead. Read its notice, click **Continue**, then use the three seconds to switch windows. In **Crop screenshot**, drag around the part you want and click **Use crop**. You can also use **Open PNG…** to load a cropped screenshot.
 3. Review the preview and edit the question. Click **Open ChatGPT** and check that you have a new, empty chat in your normal browser.
 4. Use **Copy image** and paste into ChatGPT. Use **Copy prompt** and paste again. Check both items, then send. Keep the app open until you have pasted both.
 
-![Screen to Prompt on Linux in dark mode with the capture, question, and manual copy controls](docs/screenshots/linux-setup.png)
+![JAM Screen2Prompt on Linux in dark mode with the capture, question, and manual copy controls](docs/screenshots/linux-setup.png)
 
 ## How to Use
 
@@ -61,7 +61,7 @@ For a shortcut, add the full path of the Linux launcher in your desktop’s cust
 
 ### Change the app appearance
 
-The top-right icon shows the current appearance. The sun means light and the moon means dark. Click it to switch. Screen to Prompt remembers your choice on this computer.
+The top-right icon shows the current appearance. The sun means light and the moon means dark. Click it to switch. JAM Screen2Prompt remembers your choice on this computer.
 
 **System Default** follows your desktop’s appearance until you choose a mode. To restore it, right-click or Shift-click the icon, or focus it with Tab and press **Shift + Space**. Contrast themes take priority.
 
@@ -71,7 +71,7 @@ Edit **Your prompt**. For example, “What does this error mean, and how can I f
 
 ### Finish manually
 
-Check whether anything has already been sent or entered. In an empty chat, select **Copy image**, paste with **Ctrl + V**, then select **Copy prompt** and paste again. Review the picture and question before sending. If one item is already present, copy only the missing item. **Clear preview** removes the picture from Screen to Prompt.
+Check whether anything has already been sent or entered. In an empty chat, select **Copy image**, paste with **Ctrl + V**, then select **Copy prompt** and paste again. Review the picture and question before sending. If one item is already present, copy only the missing item. **Clear preview** removes the picture from JAM Screen2Prompt.
 
 ### Privacy
 
@@ -79,7 +79,7 @@ Only share content you are allowed to send. Uploading can start before Send is c
 
 On Windows, automatic paste in your system browser replaces the clipboard with the prompt and then the image. The app asks Windows to exclude both from history and cloud sync, then tries to clear its last item if unchanged. Manual copying can leave content in clipboard history. The app keeps its preview in memory. ChatGPT, your browser, or clipboard managers may retain their own data.
 
-Linux settings are in `~/.config/ScreenToPrompt` or your chosen XDG configuration directory. Windows settings are under `%LOCALAPPDATA%\ScreenToPrompt`. If the new folder does not exist, upgrades reuse `ScreenToBotCheck` or, on older installations, `ScreenshotToChat` so saved prompts, destinations, and browser sign-ins stay in place. The optional built-in browser keeps a separate profile there. Closing the main window closes built-in chats. External browser and desktop windows stay open.
+Linux settings are in `~/.config/JAMScreen2Prompt` or your chosen XDG configuration directory. Windows settings are under `%LOCALAPPDATA%\JAMScreen2Prompt`. Upgrades reuse an existing profile in `ScreenToPrompt`, `ScreenToBotCheck` or `ScreenshotToChat`, in that order, if the new folder does not exist. Keep your old profile folder in place to retain saved prompts, appearance, destination and built-in browser sign-in. The optional built-in browser keeps a separate profile there. Closing the main window closes built-in chats. External browser and desktop windows stay open.
 
 ## System Requirements
 
@@ -100,8 +100,8 @@ Linux settings are in `~/.config/ScreenToPrompt` or your chosen XDG configuratio
 
 These are development builds. There is no published release yet. Both packages include their own .NET runtime. If you are upgrading, point your existing shortcuts at the renamed launcher. Keep **app** and **docs** beside the launcher.
 
-- **Windows** — Extract the entire Windows ZIP. Open **Screen to Prompt.exe**.
-- **Linux** — Extract the Linux **.tar.gz** archive into a writable folder on your computer. Open the extracted **Screen to Prompt** folder and run **Screen to Prompt**. If your file manager opens it as text, open a terminal in that folder and run `./"Screen to Prompt"`.
+- **Windows** — Extract the entire Windows ZIP. Open **JAM Screen2Prompt.exe**.
+- **Linux** — Extract the Linux **.tar.gz** archive into a writable folder on your computer. Open the extracted **JAM Screen2Prompt** folder and run **JAM Screen2Prompt**. If your file manager opens it as text, open a terminal in that folder and run `./"JAM Screen2Prompt"`.
 
 ## Troubleshooting
 
@@ -113,4 +113,4 @@ These are development builds. There is no published release yet. Both packages i
 - **ChatGPT desktop is missing on Windows.** Use System browser if Windows cannot identify a supported ChatGPT app.
 - **The built-in window fails to open.** Use your system browser or repair the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
 
-[Screen to Prompt](https://github.com/JramJAM/Screen-to-Prompt) is licensed under [MIT + Commons Clause](LICENSE). Copyright 2026 JramJAM.
+[JAM Screen2Prompt](https://github.com/JramJAM/Screen2Prompt) is licensed under [MIT + Commons Clause](LICENSE). Copyright 2026 JramJAM.

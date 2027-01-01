@@ -11,6 +11,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Remove="linux/**/*.cs" />
-    <ProjectReference Include="../src/ScreenToPrompt.csproj" />
+    <ProjectReference Include="../src/JAMScreen2Prompt.csproj" />
   </ItemGroup>
 </Project>

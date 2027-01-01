@@ -3,7 +3,7 @@ using System.Windows;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
 
-namespace ScreenToPrompt;
+namespace JAMScreen2Prompt;
 
 internal sealed class ChatWindow : Window
 {
@@ -13,7 +13,7 @@ internal sealed class ChatWindow : Window
 
     internal ChatWindow(string folder)
     {
-        Title = "ChatGPT  ·  Screen to Prompt";
+        Title = "ChatGPT  ·  JAM Screen2Prompt";
         Width = Math.Min(1120, SystemParameters.WorkArea.Width);
         Height = Math.Min(850, SystemParameters.WorkArea.Height);
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
@@ -54,7 +54,7 @@ internal sealed class ChatWindow : Window
         {
             if (core.Source != Handoff.Home) navigatingAway = true;
             Title = Uri.TryCreate(core.Source, UriKind.Absolute, out var url)
-                ? $"{url.Host}  ·  Screen to Prompt" : "Screen to Prompt";
+                ? $"{url.Host}  ·  JAM Screen2Prompt" : "JAM Screen2Prompt";
         };
         core.NavigationCompleted += (_, e) => loaded.TrySetResult(e.IsSuccess);
         core.Navigate(Handoff.Home);

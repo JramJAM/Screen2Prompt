@@ -1,6 +1,6 @@
 using Gtk;
 
-namespace ScreenToPrompt;
+namespace JAMScreen2Prompt;
 
 internal sealed class Appearance : IDisposable
 {

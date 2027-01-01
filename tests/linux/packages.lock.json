@@ -61,7 +61,7 @@
           "GLibSharp": "3.24.24.95"
         }
       },
-      "ScreenToPrompt": {
+      "JAMScreen2Prompt": {
         "type": "Project",
         "dependencies": {
           "GtkSharp": "[3.24.24.95, )"

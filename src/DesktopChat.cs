@@ -1,4 +1,4 @@
-namespace ScreenToPrompt;
+namespace JAMScreen2Prompt;
 
 internal static class DesktopChat
 {

@@ -1,7 +1,7 @@
-<Window x:Class="ScreenToPrompt.MainWindow"
+<Window x:Class="JAMScreen2Prompt.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Screen to Prompt" Width="620" SizeToContent="Height" MinWidth="440" MinHeight="440"
+        Title="JAM Screen2Prompt" Width="620" SizeToContent="Height" MinWidth="440" MinHeight="440"
         WindowStartupLocation="CenterScreen" UseLayoutRounding="True" FontSize="14">
     <Window.Resources>
         <Style x:Key="Card" TargetType="Border">
@@ -32,7 +32,7 @@
                         FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" Width="32" Height="32"
                         Margin="8,0,0,0" Padding="0" AutomationProperties.Name="App appearance"/>
                 <StackPanel>
-                    <TextBlock Text="Screen to Prompt" FontSize="25" FontWeight="SemiBold"/>
+                    <TextBlock Text="JAM Screen2Prompt" FontSize="25" FontWeight="SemiBold"/>
                     <TextBlock Text="Ask ChatGPT about anything on your screen" TextWrapping="Wrap" Opacity=".82"/>
                 </StackPanel>
             </DockPanel>

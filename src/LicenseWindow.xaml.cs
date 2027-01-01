@@ -1,6 +1,6 @@
 using System.Windows;
 
-namespace ScreenToPrompt;
+namespace JAMScreen2Prompt;
 
 public partial class LicenseWindow : Window
 {

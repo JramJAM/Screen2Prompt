@@ -7,7 +7,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
-namespace ScreenToPrompt;
+namespace JAMScreen2Prompt;
 
 internal sealed class InvalidSelectionException(string message) : InvalidOperationException(message);
 

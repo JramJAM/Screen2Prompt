@@ -3,7 +3,7 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
-namespace ScreenToPrompt;
+namespace JAMScreen2Prompt;
 
 internal static class CaptureTests
 {

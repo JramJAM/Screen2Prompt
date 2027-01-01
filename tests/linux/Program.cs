@@ -1,6 +1,6 @@
-using ScreenToPrompt;
+using JAMScreen2Prompt;
 
-var folder = Directory.CreateTempSubdirectory("screen-to-prompt-");
+var folder = Directory.CreateTempSubdirectory("jam-screen2prompt-");
 try
 {
     if (!LinuxDesktop.Init()) throw new InvalidOperationException("No GTK display.");

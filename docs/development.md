@@ -10,7 +10,7 @@ Use Windows x64, Git, PowerShell 7.4 or later, and an installed Edge WebView2 Ru
 ./scripts/verify.ps1
 ```
 
-This restores locked dependencies, checks NuGet advisory warnings and formatting, builds with warnings treated as errors, runs synthetic browser and capture tests, and launches the extracted executable in isolated smoke mode. The app is in `dist/windows/Screen to Prompt`. The ZIP is in `dist/packages`. Use `./scripts/verify.ps1 -StageOnly` to test both under `build/validated` while an older app is open. The manual GitHub workflow checks a fresh build and logs its hash without retaining artifacts.
+This restores locked dependencies, checks NuGet advisory warnings and formatting, builds with warnings treated as errors, runs synthetic browser and capture tests, and launches the extracted executable in isolated smoke mode. The app is in `dist/windows/JAM Screen2Prompt`. The ZIP is in `dist/packages`. Use `./scripts/verify.ps1 -StageOnly` to test both under `build/validated` while an older app is open. The manual GitHub workflow checks a fresh build and logs its hash without retaining artifacts.
 
 ## Linux
 
@@ -20,7 +20,7 @@ Use a recent x64 Ubuntu installation or WSL 2 with GTK 3, the .NET 10 SDK, Bash,
 bash scripts/verify-linux.sh
 ```
 
-The Linux checks run the tests and extracted launcher on private displays. Headless Weston runs without `DISPLAY`. Xvfb runs without Wayland sockets. Both check the actual GTK backend. A private D-Bus service tests the packaged screenshot helper with fictional data, including denial, cancellation and timeout. It does not exercise a live permission prompt. The native folder is in `dist/linux` and the executable archive is in `dist/packages`.
+The Linux checks run the tests and extracted launcher on private displays. Headless Weston runs without `DISPLAY`. Xvfb runs without Wayland sockets. Both check the actual GTK backend. A private D-Bus service tests the packaged screenshot helper with fictional data, including denial, cancellation and timeout. It does not exercise a live permission prompt. The native folder is in `dist/linux/JAM Screen2Prompt` and the executable archive is in `dist/packages`.
 
 Use an empty temporary directory and an isolated profile for each screenshot. Run the absolute launcher path with `--manual` under Xvfb or a Wayland compositor with `DISPLAY` unset. Review the generated `linux-setup.png` before copying it to `docs/screenshots` as `linux-setup.png` for X11 or `wayland-setup.png` for Wayland. The app renders only its own GTK widget tree.
 

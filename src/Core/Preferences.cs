@@ -1,7 +1,7 @@
 using System.IO;
 using System.Text.Json;
 
-namespace ScreenToPrompt;
+namespace JAMScreen2Prompt;
 
 [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<Destination>))]
 internal enum Destination { Browser, BuiltIn, Desktop }
@@ -17,8 +17,10 @@ internal sealed record Preferences(string Prompt, CaptureRegion? Region, Destina
     // Keep the existing profile and settings together on upgrades. Never move or merge user files.
     internal static string DataFolder(string parent)
     {
-        string current = Path.Combine(parent, "ScreenToPrompt");
+        string current = Path.Combine(parent, "JAMScreen2Prompt");
         if (Directory.Exists(current)) return current;
+        string prior = Path.Combine(parent, "ScreenToPrompt");
+        if (Directory.Exists(prior)) return prior;
         string previous = Path.Combine(parent, "ScreenToBotCheck");
         if (Directory.Exists(previous)) return previous;
         string original = Path.Combine(parent, "ScreenshotToChat");

@@ -1,7 +1,7 @@
 using System.Buffers.Binary;
 using System.IO;
 
-namespace ScreenToPrompt;
+namespace JAMScreen2Prompt;
 
 // Desktop coordinates in physical pixels. Old window-relative selections have no layout.
 internal sealed record CaptureRegion(int X, int Y, int Width, int Height, string? DisplayLayout = null);

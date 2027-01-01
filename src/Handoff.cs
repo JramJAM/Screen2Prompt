@@ -2,7 +2,7 @@ using System.IO;
 using System.Text.Json;
 using Microsoft.Web.WebView2.Wpf;
 
-namespace ScreenToPrompt;
+namespace JAMScreen2Prompt;
 
 internal static class Handoff
 {
@@ -12,7 +12,7 @@ internal static class Handoff
 
     private static string ReadComposer()
     {
-        using var stream = typeof(Handoff).Assembly.GetManifestResourceStream("ScreenToPrompt.Composer.js")!;
+        using var stream = typeof(Handoff).Assembly.GetManifestResourceStream("JAMScreen2Prompt.Composer.js")!;
         using var reader = new StreamReader(stream);
         return reader.ReadToEnd();
     }
