@@ -36,9 +36,15 @@ On Windows, supported browsers can send your selection and prompt automatically.
 3. Review the preview and edit the question. Click **Open ChatGPT** and check that you have a new, empty chat in your normal browser.
 4. Use **Copy image** and paste into ChatGPT. Use **Copy prompt** and paste again. Check both items, then send. Keep the app open until you have pasted both.
 
-![JAM Screen2Prompt on Linux in dark mode with the capture, question, and manual copy controls](docs/screenshots/linux-setup.png)
+![JAM Screen2Prompt on Linux in dark mode with the prompt editor, character count and Select area button](docs/screenshots/linux-setup.png)
 
 ## How to Use
+
+### Work with the preview and prompt
+
+The prompt editor now fills the window until a preview is available. On Windows and Linux, **Screen selection** appears beside **Your prompt** in a wide window and above it in a narrow one. A character counter shows how much of the 4,000-character limit you’ve used. **Clear preview** removes the image and keeps your prompt.
+
+For a closer look, enlarge the window. Resizing the preview leaves the captured image unchanged. On Windows, automatic sending still starts when you release the mouse. To review the picture before sending, use the manual desktop option when available.
 
 ### Write, save or reset your prompt
 
@@ -78,7 +84,7 @@ Linux asks you to select a fresh area each time. Review and paste the result you
 - **Wayland** — **Desktop picker…** asks your desktop for a screenshot. **Hide private information first. Some desktops can capture and save the entire screen.** The app requires you to crop the result before you can copy it. The original file may remain in your desktop’s screenshot folder even if you cancel or clear the preview. If you prefer, use your desktop’s own area tool and **Open PNG…**.
 - **Direct selection** — On X11, or on a compatible Wayland desktop with **slurp** and **grim** installed, click **Select area** and drag. Press **Esc** to cancel. If these tools are installed but incompatible, choose **Desktop picker…** yourself.
 
-![Wayland window with Desktop picker, Open PNG, and the manual copy controls](docs/screenshots/wayland-setup.png)
+![Wayland window with Desktop picker, Open PNG and Copy prompt](docs/screenshots/wayland-setup.png)
 
 For a shortcut, add the full path of the Linux launcher in your desktop’s custom keyboard shortcuts, followed by `--capture`. Put the path in quotes if it contains spaces. The shortcut starts direct selection when available. Otherwise on Wayland it opens the desktop picker notice. It never sends anything.
 
